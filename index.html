@@ -78,7 +78,7 @@ body.sat .leaflet-tile-pane{filter:none}
 
 /* Ebenen-Leiste unten */
 .dock{position:fixed;z-index:1000;left:0;right:0;bottom:0;padding:0 10px calc(env(safe-area-inset-bottom) + 10px);pointer-events:none;display:flex;justify-content:center}
-.ebenen{pointer-events:auto;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;background:var(--glass);border:1px solid var(--line);border-radius:16px;padding:6px;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);width:min(640px,100%)}
+.ebenen{pointer-events:auto;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;background:var(--glass);border:1px solid var(--line);border-radius:16px;padding:6px;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);width:min(640px,100%)}
 .eb{--f:var(--acc);display:flex;flex-direction:column;align-items:flex-start;gap:2px;background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:8px 10px;min-height:56px;text-align:left;transition:.15s}
 .eb .k{display:flex;align-items:center;gap:6px;font-family:var(--mono);font-size:.7rem;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--mut)}
 .eb .k i{width:8px;height:8px;border-radius:50%;background:var(--mut);flex:none}
@@ -86,7 +86,8 @@ body.sat .leaflet-tile-pane{filter:none}
 .eb.an{border-color:color-mix(in srgb,var(--f) 70%,transparent);background:color-mix(in srgb,var(--f) 12%,var(--card2))}
 .eb.an .k{color:var(--f)}.eb.an .k i{background:var(--f)}
 .eb:not(.an) .n{color:var(--mut)}
-@media(max-width:420px){.eb{padding:7px 7px}.eb .k{font-size:.6rem}.eb .n{font-size:.95rem}}
+@media(max-width:520px){.ebenen{gap:4px;padding:5px}.eb{padding:7px 6px}.eb .k{font-size:.56rem;letter-spacing:0;gap:4px}.eb .k i{width:6px;height:6px}.eb .n{font-size:.9rem}}
+.blitz{width:22px;height:22px;border-radius:50%;background:#e8312f;border:2px solid #fff;display:grid;place-items:center;font-size:11px;box-shadow:0 1px 3px rgba(0,0,0,.5)}
 
 /* Hinweis-Zeile */
 .hinweis{position:fixed;z-index:999;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 84px);background:var(--glass);border:1px solid var(--line);color:var(--mut);font-size:.8rem;padding:6px 12px;border-radius:999px;white-space:nowrap;max-width:calc(100% - 20px);overflow:hidden;text-overflow:ellipsis;display:none}
@@ -162,6 +163,7 @@ body.sat .leaflet-tile-pane{filter:none}
     <button class="eb" data-l="schiff" style="--f:var(--blue)"><span class="k"><i></i>Schiffe</span><span class="n" id="n-schiff">–</span></button>
     <button class="eb" data-l="sat" style="--f:var(--lila)"><span class="k"><i></i>Satelliten</span><span class="n" id="n-sat">–</span></button>
     <button class="eb" data-l="cam" style="--f:var(--grn)"><span class="k"><i></i>Webcams</span><span class="n" id="n-cam">–</span></button>
+    <button class="eb" data-l="blitz" style="--f:var(--red)"><span class="k"><i></i>Blitzer</span><span class="n" id="n-blitz">–</span></button>
   </div>
 </div>
 
@@ -181,6 +183,7 @@ body.sat .leaflet-tile-pane{filter:none}
       <li>Schiffe: offene AIS-Daten von <a href="https://www.digitraffic.fi/en/marine-traffic/" target="_blank" rel="noopener">Digitraffic / Fintraffic</a> (Lizenz CC BY 4.0) – Ostsee, jede Minute</li>
       <li>Satelliten: Bahndaten von <a href="https://celestrak.org" target="_blank" rel="noopener">CelesTrak</a>, Position wird live berechnet</li>
       <li>Webcams: <a href="https://www.windy.com/webcams" target="_blank" rel="noopener">Windy.com</a></li>
+      <li>Blitzer: feste Anlagen aus <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> (ODbL) über die Overpass-Schnittstelle</li>
       <li>Karte: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>-Mitwirkende · Satellitenbilder: © Esri, Maxar, Earthstar Geographics</li>
     </ul>
     <p class="klein">Alle Daten sind öffentlich zugänglich. Keine Gewähr – nicht für Navigation oder Sicherheit verwenden.</p>
@@ -281,8 +284,8 @@ function uhr(d){ return d.toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-d
 function setStand(t){ $("stand").textContent = t; }
 
 // ---------- Ebenen ----------
-const ebenen = store.get("ebenen", {flug:true, schiff:true, sat:true, cam:false});
-const gruppe = {flug:L.layerGroup(), schiff:L.layerGroup(), sat:L.layerGroup(), cam:L.layerGroup()};
+const ebenen = Object.assign({flug:true, schiff:true, sat:true, cam:false, blitz:false}, store.get("ebenen", {}));
+const gruppe = {flug:L.layerGroup(), schiff:L.layerGroup(), sat:L.layerGroup(), cam:L.layerGroup(), blitz:L.layerGroup()};
 function setEbene(l, an){
   ebenen[l]=an; store.set("ebenen", ebenen);
   document.querySelector(`.eb[data-l="${l}"]`).classList.toggle("an", an);
@@ -700,11 +703,56 @@ function zeigeGross(w, modus){
 let camMoveT = 0;
 map.on("moveend", () => { if(ebenen.cam){ clearTimeout(camMoveT); camMoveT=setTimeout(ladeCams, 700); } });
 
+
+// ================= BLITZER (feste Anlagen aus OpenStreetMap) =================
+const blitzDaten = new Map(); let blitzTimer = 0, blitzAbort = null, blitzGeladen = [];
+async function ladeBlitzer(){
+  clearTimeout(blitzTimer);
+  if(!ebenen.blitz) return;
+  if(map.getZoom() < 9){ $("n-blitz").textContent="zoomen"; zeigeHinweis("Für Blitzer näher heranzoomen (z. B. 📍 Niederbayern)", 4000); return; }
+  const b = map.getBounds().pad(.15);
+  if(blitzGeladen.some(g => g.contains(b))){ zaehleBlitzer(); return; } // schon geladen
+  const bbox = [b.getSouth(),b.getWest(),b.getNorth(),b.getEast()].map(x=>x.toFixed(4)).join(",");
+  const q = `[out:json][timeout:25];(node["highway"="speed_camera"](${bbox});node["enforcement"="maxspeed"](${bbox}););out body;`;
+  $("n-blitz").textContent = "lädt";
+  try{
+    if(blitzAbort) blitzAbort.abort(); blitzAbort = new AbortController();
+    const r = await fetch("https://overpass-api.de/api/interpreter?data="+encodeURIComponent(q), {signal:blitzAbort.signal});
+    if(!r.ok) throw new Error(r.status);
+    const j = await r.json();
+    if(!ebenen.blitz) return;
+    for(const e of (j.elements||[])){
+      if(blitzDaten.has(e.id) || e.lat==null) continue;
+      blitzDaten.set(e.id, e);
+      const m = L.marker([e.lat,e.lon], {icon:L.divIcon({className:"", iconSize:[22,22], iconAnchor:[11,11], html:`<div class="blitz">📸</div>`}), keyboard:false});
+      m.on("click", ev => { L.DomEvent.stopPropagation(ev); zeigeBlitzer(e.id); });
+      m.addTo(gruppe.blitz);
+    }
+    blitzGeladen.push(b);
+    zaehleBlitzer();
+  }catch(e){ if(e && e.name==="AbortError") return; $("n-blitz").textContent="Fehler"; blitzTimer=setTimeout(ladeBlitzer, 30000); }
+}
+function zaehleBlitzer(){ const b=map.getBounds(); let n=0; for(const e of blitzDaten.values()) if(b.contains([e.lat,e.lon])) n++; $("n-blitz").textContent = fmt(n); }
+function zeigeBlitzer(id){
+  const e = blitzDaten.get(id); if(!e) return; const t = e.tags||{};
+  const tempo = t.maxspeed ? (/^\d+$/.test(t.maxspeed) ? t.maxspeed+" km/h" : t.maxspeed) : "–";
+  const art = t["camera:type"]==="mobile" ? "mobil" : "fest";
+  zeigeInfo("blitz", id, kopf("Blitzer · "+art, t.name || "Feste Blitzeranlage") + `<div class="werte">
+    ${wert("Erlaubt", tempo)}${wert("Richtung", t.direction || "–")}
+    ${t.ref ? wert("Nummer", t.ref) : ""}${t.operator ? wert("Betreiber", t.operator, true) : ""}
+  </div>
+  <div class="links"><a href="https://www.openstreetmap.org/node/${encodeURIComponent(id)}" target="_blank" rel="noopener">Bei OpenStreetMap</a></div>
+  <p class="klein">Feste Anlagen aus OpenStreetMap – nicht vollständig, ohne Gewähr. Hinweis: Blitzer-Warnungen während der Fahrt zu nutzen ist für Fahrer in Deutschland verboten (§ 23 Abs. 1c StVO). Zum Anschauen vor oder nach der Fahrt.</p>`, "var(--red)");
+}
+let blitzMoveT = 0;
+map.on("moveend", () => { if(ebenen.blitz){ clearTimeout(blitzMoveT); blitzMoveT=setTimeout(ladeBlitzer, 900); } });
+
 // ---------- Start/Stopp je Ebene ----------
-const STARTE = {flug:()=>{ ladeFlieger(); clearInterval(flugTick); flugTick=setInterval(bewegeFlieger, 1000); }, schiff:ladeSchiffe, sat:starteSat, cam:ladeCams};
+const STARTE = {flug:()=>{ ladeFlieger(); clearInterval(flugTick); flugTick=setInterval(bewegeFlieger, 1000); }, schiff:ladeSchiffe, sat:starteSat, cam:ladeCams, blitz:ladeBlitzer};
 const STOPPE = {flug:()=>{ clearTimeout(flugTimer); clearInterval(flugTick); gruppe.flug.clearLayers(); flieger.clear(); versteckeHinweis(); },
   schiff:()=>{ clearTimeout(schiffTimer); gruppe.schiff.clearLayers(); schiffMarker.clear(); }, sat:stoppeSat,
-  cam:()=>{ clearTimeout(camTimer); gruppe.cam.clearLayers(); camDaten.clear(); }};
+  cam:()=>{ clearTimeout(camTimer); gruppe.cam.clearLayers(); camDaten.clear(); },
+  blitz:()=>{ clearTimeout(blitzTimer); gruppe.blitz.clearLayers(); blitzDaten.clear(); blitzGeladen=[]; }};
 
 // Seite im Hintergrund: Abrufe pausieren
 document.addEventListener("visibilitychange", () => {
@@ -725,7 +773,7 @@ $("dlgOk").addEventListener("click", async () => {
 });
 
 // ---------- Los geht's ----------
-for(const l of ["flug","schiff","sat","cam"]) setEbene(l, !!ebenen[l]);
+for(const l of ["flug","schiff","sat","cam","blitz"]) setEbene(l, !!ebenen[l]);
 
 if("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(()=>{}));
 }

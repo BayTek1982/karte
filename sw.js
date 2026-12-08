@@ -1,4 +1,4 @@
-const CACHE = "karte-v8";
+const CACHE = "karte-v9";
 const FILES = ["./", "index.html", "manifest.webmanifest", "icons/icon-180.png", "icons/icon-192.png", "icons/icon-512.png"];
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
@@ -11,7 +11,7 @@ self.addEventListener("fetch", e => {
   // Nur eigene Seiten-Dateien speichern; Live-Daten (data/) und fremde Dienste immer frisch
   if (e.request.method !== "GET" || url.origin !== location.origin || url.pathname.includes("/data/")) return;
   e.respondWith(
-    fetch(e.request).then(r => {
+    fetch(e.request, {cache: "no-cache"}).then(r => {
       const copy = r.clone();
       caches.open(CACHE).then(c => c.put(e.request, copy));
       return r;
