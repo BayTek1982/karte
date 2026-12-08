@@ -589,20 +589,26 @@ function zeigeSchiff(mmsi){
 let camTimer = 0, camAbort = null;
 const camDaten = new Map();
 function windyKey(){ return store.get("windy", "") || WINDY_KEY_STANDARD; }
+// Webcams laufen über den eigenen Vermittler (Windy erlaubt keinen direkten Abruf aus dem Browser)
+function windyAbruf(pfad, query, signal){
+  const key = windyKey();
+  if(FLUG_VERMITTLER) return fetch(`${FLUG_VERMITTLER}/windy/webcams${pfad}?${query}${key?"&k="+encodeURIComponent(key):""}`, {signal});
+  return fetch(`https://api.windy.com/webcams/api/v3/webcams${pfad}?${query}`, {headers:{"x-windy-api-key":key}, signal});
+}
 async function ladeCams(){
   clearTimeout(camTimer);
   if(!ebenen.cam) return;
   const key = windyKey();
-  if(!key){ $("n-cam").textContent="Schlüssel"; gruppe.cam.clearLayers(); zeigeHinweis("Für Webcams einen Windy-Schlüssel unter ⚙️ eintragen", 6000); return; }
+  if(!key && !FLUG_VERMITTLER){ $("n-cam").textContent="Schlüssel"; gruppe.cam.clearLayers(); zeigeHinweis("Für Webcams einen Windy-Schlüssel unter ⚙️ eintragen", 6000); return; }
   if(map.getZoom() < 6){ gruppe.cam.clearLayers(); camDaten.clear(); $("n-cam").textContent="zoomen"; zeigeHinweis("Für Webcams näher heranzoomen (z. B. 📍 Niederbayern)", 4000); return; }
   const c = map.getCenter();
   const km = Math.max(5, Math.min(250, Math.round(c.distanceTo(map.getBounds().getNorthEast())/1000)));
   const la = Math.max(-85, Math.min(85, c.lat)), lo = ((c.lng+540)%360)-180;
-  const url = `https://api.windy.com/webcams/api/v3/webcams?nearby=${la.toFixed(4)},${lo.toFixed(4)},${km}&limit=50&include=images,location,urls,player&lang=de`;
+  const query = `nearby=${la.toFixed(4)},${lo.toFixed(4)},${km}&limit=50&include=images,location,urls,player&lang=de`;
   try{
     if(camAbort) camAbort.abort(); camAbort = new AbortController();
-    const r = await fetch(url, {headers:{"x-windy-api-key":key}, signal:camAbort.signal});
-    if(r.status===401||r.status===403){ $("n-cam").textContent="Schlüssel?"; zeigeHinweis("Windy-Schlüssel ungültig – bitte unter ⚙️ prüfen", 6000); return; }
+    const r = await windyAbruf("", query, camAbort.signal);
+    if(r.status===401||r.status===403){ $("n-cam").textContent = key ? "Schlüssel?" : "Schlüssel"; zeigeHinweis(key ? "Windy-Schlüssel ungültig – bitte unter ⚙️ prüfen" : "Für Webcams einen Windy-Schlüssel unter ⚙️ eintragen", 6000); return; }
     if(!r.ok){ $("n-cam").textContent="Fehler "+r.status; camTimer=setTimeout(ladeCams, 60000); return; }
     const j = await r.json(); const liste = Array.isArray(j) ? j : (j.webcams||[]);
     if(!ebenen.cam) return;
@@ -636,7 +642,7 @@ async function waehleCam(id){
   };
   zeig(w);
   try{ // frisches Bild holen
-    const r = await fetch(`https://api.windy.com/webcams/api/v3/webcams/${encodeURIComponent(id)}?include=images,location,urls,player&lang=de`, {headers:{"x-windy-api-key":windyKey()}});
+    const r = await windyAbruf("/"+encodeURIComponent(id), "include=images,location,urls,player&lang=de");
     if(r.ok){ const neu = await r.json(); if(auswahl && auswahl.id===id){ camDaten.set(id, neu); zeig(neu); } }
   }catch(e){}
 }
