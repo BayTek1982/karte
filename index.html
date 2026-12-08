@@ -594,13 +594,16 @@ async function ladeCams(){
   if(!ebenen.cam) return;
   const key = windyKey();
   if(!key){ $("n-cam").textContent="Schlüssel"; gruppe.cam.clearLayers(); zeigeHinweis("Für Webcams einen Windy-Schlüssel unter ⚙️ eintragen", 6000); return; }
-  const b = map.getBounds(), z = Math.max(4, Math.min(18, map.getZoom()));
-  const url = `https://api.windy.com/webcams/api/v3/map/clusters?northLat=${b.getNorth().toFixed(4)}&southLat=${b.getSouth().toFixed(4)}&eastLon=${b.getEast().toFixed(4)}&westLon=${b.getWest().toFixed(4)}&zoom=${z}&include=images,location,urls,player&lang=de`;
+  if(map.getZoom() < 6){ gruppe.cam.clearLayers(); camDaten.clear(); $("n-cam").textContent="zoomen"; zeigeHinweis("Für Webcams näher heranzoomen (z. B. 📍 Niederbayern)", 4000); return; }
+  const c = map.getCenter();
+  const km = Math.max(5, Math.min(250, Math.round(c.distanceTo(map.getBounds().getNorthEast())/1000)));
+  const la = Math.max(-85, Math.min(85, c.lat)), lo = ((c.lng+540)%360)-180;
+  const url = `https://api.windy.com/webcams/api/v3/webcams?nearby=${la.toFixed(4)},${lo.toFixed(4)},${km}&limit=50&include=images,location,urls,player&lang=de`;
   try{
     if(camAbort) camAbort.abort(); camAbort = new AbortController();
     const r = await fetch(url, {headers:{"x-windy-api-key":key}, signal:camAbort.signal});
     if(r.status===401||r.status===403){ $("n-cam").textContent="Schlüssel?"; zeigeHinweis("Windy-Schlüssel ungültig – bitte unter ⚙️ prüfen", 6000); return; }
-    if(!r.ok) throw 0;
+    if(!r.ok){ $("n-cam").textContent="Fehler "+r.status; camTimer=setTimeout(ladeCams, 60000); return; }
     const j = await r.json(); const liste = Array.isArray(j) ? j : (j.webcams||[]);
     if(!ebenen.cam) return;
     gruppe.cam.clearLayers(); camDaten.clear();
@@ -614,7 +617,7 @@ async function ladeCams(){
       m.addTo(gruppe.cam);
     }
     $("n-cam").textContent = fmt(summe);
-  }catch(e){ if(e && e.name==="AbortError") return; $("n-cam").textContent="Fehler"; }
+  }catch(e){ if(e && e.name==="AbortError") return; $("n-cam").textContent="Fehler"; camTimer=setTimeout(ladeCams, 60000); return; }
   camTimer = setTimeout(ladeCams, 9*60000); // Bild-Links laufen nach 10 Minuten ab
 }
 async function waehleCam(id){
