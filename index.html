@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Kompass Karte – Live-Weltkarte</title>
+<meta name="description" content="Live-Weltkarte: Flugzeuge, Schiffe, Satelliten und Webcams in Echtzeit – Schwerpunkt Deutschland und Bayern.">
+<meta name="theme-color" content="#0a0d12">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+/* Kompass Dark – Live-Karte. Akzentfarben je Ebene: Flugzeuge Orange, Schiffe Blau, Satelliten Lila, Webcams Grün */
+:root{--bg:#0a0d12;--card:#0f1620;--card2:#0b1118;--line:#1b2532;--txt:#dfe6ef;--mut:#7f8b9c;
+ --grn:#1fcf8f;--red:#f0605d;--gold:#f5c542;--blue:#4c9aff;--lila:#b388ff;--orange:#ff9f43;--acc:var(--grn);
+ --glass:rgba(10,13,18,.86);--tilef:none;
+ --mono:"JetBrains Mono",ui-monospace,Consolas,monospace;--sans:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+body.light{--bg:#f4f6f9;--card:#ffffff;--card2:#eef1f5;--line:#d6dce4;--txt:#16202c;--mut:#5d6a7a;--glass:rgba(255,255,255,.9)}
+body[data-theme=mitternacht]{--bg:#070b1a;--card:#0d1530;--card2:#0a1026;--line:#26326b;--glass:rgba(7,11,26,.88);--tilef:hue-rotate(195deg) saturate(1.6) brightness(.9)}
+body[data-theme=grau]{--bg:#1d2025;--card:#282c33;--card2:#22262c;--line:#454b55;--glass:rgba(29,32,37,.9);--tilef:grayscale(1) brightness(1.15)}
+body[data-theme=schwarz]{--bg:#000;--card:#0a0a0a;--card2:#050505;--line:#262626;--glass:rgba(0,0,0,.88);--tilef:grayscale(1) brightness(.75) contrast(1.2)}
+body[data-theme=sepia]{--bg:#f3ead6;--card:#fbf5e6;--card2:#ebdfc4;--line:#d8c8a4;--txt:#3b2f1e;--mut:#7a6a52;--glass:rgba(251,245,230,.92);--tilef:sepia(.7) saturate(1.2)}
+*{box-sizing:border-box;margin:0;padding:0;min-width:0}
+html,body{height:100%;overflow:hidden}
+body{font-family:var(--sans);background:var(--bg);color:var(--txt);font-size:15px;line-height:1.45;-webkit-text-size-adjust:100%}
+button{font:inherit;color:inherit;cursor:pointer}
+a{color:var(--acc)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+#map{position:fixed;inset:0;background:var(--bg)}
+.leaflet-tile-pane{filter:var(--tilef)}
+.leaflet-container{font-family:var(--sans);background:var(--bg)}
+.leaflet-control-attribution{background:var(--glass)!important;color:var(--mut)!important;font-size:10px!important}
+.leaflet-control-attribution a{color:var(--mut)!important}
+.leaflet-control-zoom a{background:var(--glass)!important;color:var(--txt)!important;border-color:var(--line)!important}
+.leaflet-bar{border:1px solid var(--line)!important;box-shadow:none!important}
+.leaflet-bottom{bottom:calc(env(safe-area-inset-bottom) + 78px)}
+@media(max-width:640px){.leaflet-control-zoom{display:none}}
+
+/* Kopfleiste */
+.top{position:fixed;z-index:1000;left:0;right:0;top:0;padding:calc(env(safe-area-inset-top) + 10px) 10px 0;display:flex;gap:8px;align-items:center;pointer-events:none}
+.top>*{pointer-events:auto}
+.brand{display:flex;align-items:center;gap:10px;background:var(--glass);border:1px solid var(--line);border-radius:14px;padding:8px 12px;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);min-width:0}
+.brand .logo{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;background:color-mix(in srgb,var(--acc) 18%,transparent);color:var(--acc);font-weight:800;font-family:var(--mono);flex:none}
+.brand h1{font-family:var(--mono);font-size:.82rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap}
+.brand small{display:block;font-family:var(--mono);font-size:.66rem;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.brand .live{width:8px;height:8px;border-radius:50%;background:var(--grn);box-shadow:0 0 0 0 var(--grn);animation:puls 2s infinite;flex:none}
+@keyframes puls{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--grn) 60%,transparent)}70%{box-shadow:0 0 0 8px transparent}100%{box-shadow:0 0 0 0 transparent}}
+.sp{flex:1}
+.ib{width:44px;height:44px;border-radius:12px;background:var(--glass);border:1px solid var(--line);display:grid;place-items:center;font-size:1.05rem;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);flex:none}
+.ib:hover,.ib:focus-visible{border-color:var(--acc);outline:none}
+.zurueck{height:44px;padding:0 12px;border-radius:12px;background:var(--glass);border:1px solid var(--line);display:none;align-items:center;font-family:var(--mono);font-weight:700;font-size:.74rem;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);text-decoration:none;flex:none}
+.zurueck.zeigen{display:inline-flex}
+.menu{position:fixed;z-index:1200;top:calc(env(safe-area-inset-top) + 62px);right:10px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:6px;display:none;min-width:200px;box-shadow:0 12px 40px rgba(0,0,0,.35);max-height:70vh;overflow:auto}
+.menu.show{display:block}
+.menu button{display:flex;width:100%;text-align:left;background:none;border:0;padding:11px 12px;border-radius:9px;gap:10px;align-items:center;min-height:44px}
+.menu button:hover{background:var(--card2)}
+.menu button.on{background:color-mix(in srgb,var(--acc) 18%,transparent);color:var(--acc);font-weight:600}
+.menu .mt{font-family:var(--mono);font-size:.66rem;color:var(--mut);letter-spacing:.08em;text-transform:uppercase;padding:8px 12px 4px}
+
+/* Ebenen-Leiste unten */
+.dock{position:fixed;z-index:1000;left:0;right:0;bottom:0;padding:0 10px calc(env(safe-area-inset-bottom) + 10px);pointer-events:none;display:flex;justify-content:center}
+.ebenen{pointer-events:auto;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;background:var(--glass);border:1px solid var(--line);border-radius:16px;padding:6px;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);width:min(640px,100%)}
+.eb{--f:var(--acc);display:flex;flex-direction:column;align-items:flex-start;gap:2px;background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:8px 10px;min-height:56px;text-align:left;transition:.15s}
+.eb .k{display:flex;align-items:center;gap:6px;font-family:var(--mono);font-size:.7rem;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--mut)}
+.eb .k i{width:8px;height:8px;border-radius:50%;background:var(--mut);flex:none}
+.eb .n{font-family:var(--mono);font-size:1.05rem;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}
+.eb.an{border-color:color-mix(in srgb,var(--f) 70%,transparent);background:color-mix(in srgb,var(--f) 12%,var(--card2))}
+.eb.an .k{color:var(--f)}.eb.an .k i{background:var(--f)}
+.eb:not(.an) .n{color:var(--mut)}
+@media(max-width:420px){.eb{padding:7px 7px}.eb .k{font-size:.6rem}.eb .n{font-size:.95rem}}
+
+/* Hinweis-Zeile */
+.hinweis{position:fixed;z-index:999;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 84px);background:var(--glass);border:1px solid var(--line);color:var(--mut);font-size:.8rem;padding:6px 12px;border-radius:999px;white-space:nowrap;max-width:calc(100% - 20px);overflow:hidden;text-overflow:ellipsis;display:none}
+.hinweis.show{display:block}
+
+/* Info-Karte */
+.info{position:fixed;z-index:1100;right:10px;top:calc(env(safe-area-inset-top) + 64px);width:360px;max-height:calc(100dvh - 170px);overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;display:none;box-shadow:0 12px 40px rgba(0,0,0,.35)}
+.info.show{display:block}
+.info .kopf{display:flex;align-items:flex-start;gap:10px;margin-bottom:10px}
+.info .typ{font-family:var(--mono);font-size:.66rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--f,var(--acc))}
+.info h2{font-family:var(--mono);font-size:1.15rem;font-weight:800;line-height:1.2;word-break:break-word}
+.info .zu{margin-left:auto;width:36px;height:36px;border-radius:10px;border:1px solid var(--line);background:var(--card2);flex:none}
+.werte{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.wert{background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+.wert b{display:block;font-family:var(--mono);font-size:.95rem;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wert span{font-size:.7rem;color:var(--mut)}
+.wert.breit{grid-column:1/-1}
+.info img{width:100%;border-radius:10px;display:block;margin-bottom:10px;background:var(--card2);min-height:120px}
+.links{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.links a,.knopf{display:inline-flex;align-items:center;min-height:40px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--card2);color:var(--txt);text-decoration:none;font-size:.85rem}
+.links a:hover,.knopf:hover{border-color:var(--acc)}
+.klein{font-size:.75rem;color:var(--mut);margin-top:8px}
+@media(max-width:640px){.info{left:8px;right:8px;width:auto;top:auto;bottom:calc(env(safe-area-inset-bottom) + 82px);max-height:52dvh}}
+
+/* Dialog */
+.dlg{position:fixed;inset:0;z-index:1300;background:rgba(0,0,0,.5);display:none;align-items:center;justify-content:center;padding:14px}
+.dlg.show{display:flex}
+.dlg .box{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;width:min(520px,100%);max-height:88dvh;overflow:auto}
+.dlg h3{font-family:var(--mono);font-size:.95rem;font-weight:800;letter-spacing:.04em;text-transform:uppercase;margin-bottom:10px}
+.dlg h4{font-size:.85rem;margin:14px 0 4px;color:var(--acc)}
+.dlg p,.dlg li{font-size:.88rem;color:var(--txt)}
+.dlg ul{padding-left:18px}
+.dlg label{display:block;font-size:.8rem;color:var(--mut);margin:12px 0 4px}
+.dlg input{width:100%;font:16px var(--mono);padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card2);color:var(--txt)}
+.dlg input:focus{outline:2px solid var(--acc);border-color:transparent}
+.dlg .reihe{display:flex;gap:8px;justify-content:flex-end;margin-top:14px;flex-wrap:wrap}
+.knopf.haupt{background:var(--acc);color:#04130c;border-color:var(--acc);font-weight:700}
+
+/* Marker */
+.ac{width:22px;height:22px;display:grid;place-items:center;transition:transform .9s linear}
+.ac svg{width:22px;height:22px;filter:drop-shadow(0 1px 1px rgba(0,0,0,.6))}
+.ac.sel svg{filter:drop-shadow(0 0 4px #fff)}
+.sh svg{width:16px;height:16px;filter:drop-shadow(0 1px 1px rgba(0,0,0,.6))}
+.cam{width:26px;height:26px;border-radius:8px;background:var(--grn);color:#04130c;display:grid;place-items:center;font-size:12px;font-weight:800;font-family:var(--mono);border:2px solid rgba(0,0,0,.35)}
+.cam.viele{background:#0d3b2a;color:var(--grn);border-color:var(--grn)}
+.sat-lbl{font-family:var(--mono);font-size:10px;font-weight:700;color:var(--lila);text-shadow:0 0 3px #000,0 0 3px #000;white-space:nowrap}
+</style>
+</head>
+<body>
+<div id="map" role="application" aria-label="Live-Karte"></div>
+
+<div class="top">
+  <a class="zurueck" id="zurueck" href="https://start.kompassapps.de">‹ Kompass</a>
+  <div class="brand"><span class="logo">K</span><div style="min-width:0"><h1>Kompass Karte</h1><small id="stand">Live-Daten werden geladen …</small></div><span class="live" title="Live"></span></div>
+  <span class="sp"></span>
+  <button class="ib" id="ortBtn" aria-label="Ort wählen">📍</button>
+  <button class="ib" id="themeBtn" aria-label="Farbschema wählen">🎨</button>
+  <button class="ib" id="infoBtn" aria-label="Einstellungen und Quellen">⚙️</button>
+</div>
+<div class="menu" id="ortMenu"></div>
+<div class="menu" id="themeMenu"></div>
+
+<div class="hinweis" id="hinweis"></div>
+
+<aside class="info" id="info" aria-live="polite"></aside>
+
+<div class="dock">
+  <div class="ebenen" role="group" aria-label="Ebenen">
+    <button class="eb" data-l="flug" style="--f:var(--orange)"><span class="k"><i></i>Flugzeuge</span><span class="n" id="n-flug">–</span></button>
+    <button class="eb" data-l="schiff" style="--f:var(--blue)"><span class="k"><i></i>Schiffe</span><span class="n" id="n-schiff">–</span></button>
+    <button class="eb" data-l="sat" style="--f:var(--lila)"><span class="k"><i></i>Satelliten</span><span class="n" id="n-sat">–</span></button>
+    <button class="eb" data-l="cam" style="--f:var(--grn)"><span class="k"><i></i>Webcams</span><span class="n" id="n-cam">–</span></button>
+  </div>
+</div>
+
+<div class="dlg" id="dlg" role="dialog" aria-modal="true" aria-labelledby="dlgT">
+  <div class="box">
+    <h3 id="dlgT">Einstellungen &amp; Quellen</h3>
+    <h4>Satelliten</h4>
+    <p><label style="display:flex;gap:10px;align-items:center;color:var(--txt);margin:0"><input type="checkbox" id="starlink" style="width:22px;height:22px"> Starlink zusätzlich zeigen (über 9.000 Satelliten, braucht mehr Rechenleistung)</label></p>
+    <h4>Webcams (Windy)</h4>
+    <p>Für Webcams brauchst du einen kostenlosen Schlüssel von Windy. Er wird nur auf diesem Gerät gespeichert.</p>
+    <label for="windyKey">Windy-Schlüssel</label>
+    <input id="windyKey" autocomplete="off" spellcheck="false" placeholder="Schlüssel hier einfügen">
+    <p class="klein">Schlüssel holen: <a href="https://api.windy.com/keys" target="_blank" rel="noopener">api.windy.com/keys</a></p>
+    <h4>Datenquellen</h4>
+    <ul>
+      <li>Flugzeuge: <a href="https://adsb.lol" target="_blank" rel="noopener">adsb.lol</a>, Ersatz <a href="https://airplanes.live" target="_blank" rel="noopener">airplanes.live</a> und <a href="https://adsb.fi" target="_blank" rel="noopener">adsb.fi</a> – alle 10 Sekunden</li>
+      <li>Schiffe: <a href="https://aisstream.io" target="_blank" rel="noopener">aisstream.io</a> – alle 15 Minuten gesammelt</li>
+      <li>Satelliten: Bahndaten von <a href="https://celestrak.org" target="_blank" rel="noopener">CelesTrak</a>, Position wird live berechnet</li>
+      <li>Webcams: <a href="https://www.windy.com/webcams" target="_blank" rel="noopener">Windy.com</a></li>
+      <li>Karte: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>-Mitwirkende, © <a href="https://carto.com/attributions" target="_blank" rel="noopener">CARTO</a></li>
+    </ul>
+    <p class="klein">Alle Daten sind öffentlich zugänglich. Keine Gewähr – nicht für Navigation oder Sicherheit verwenden.</p>
+    <div class="reihe"><button class="knopf" id="dlgZu">Schließen</button><button class="knopf haupt" id="dlgOk">Speichern</button></div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+{
+// ---------- Grundlagen ----------
+const WINDY_KEY_STANDARD = ""; // optional: fester Windy-Schlüssel für alle Geräte
+const LS = "kompass-karte";
+const $ = id => document.getElementById(id);
+const store = {get(k,d){try{const v=localStorage.getItem(LS+"-"+k);return v===null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(LS+"-"+k,JSON.stringify(v))}catch(e){}}};
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmt = (n, d=0) => (n==null||isNaN(n)) ? "–" : Number(n).toLocaleString("de-DE",{maximumFractionDigits:d,minimumFractionDigits:d});
+const RAD = Math.PI/180;
+
+// Zurück-Knopf nur, wenn über die Kompass-Startseite geöffnet
+try{
+  if(document.referrer.startsWith("https://start.kompassapps.de")) sessionStorage.setItem(LS+"-vonStart","1");
+  if(sessionStorage.getItem(LS+"-vonStart")==="1") $("zurueck").classList.add("zeigen");
+}catch(e){}
+
+// ---------- Karte ----------
+const start = store.get("ansicht", {c:[48.75,11.9], z:7});
+const map = L.map("map", {zoomControl:false, worldCopyJump:true, preferCanvas:false, minZoom:2}).setView(start.c, start.z);
+L.control.zoom({position:"bottomright"}).addTo(map);
+map.attributionControl.setPrefix(false);
+const canvas = L.canvas({padding:.3});
+let tiles = null;
+function setTiles(hell){
+  const style = hell ? "light_all" : "dark_all";
+  if(tiles && tiles._stil===style) return;
+  if(tiles) map.removeLayer(tiles);
+  tiles = L.tileLayer(`https://{s}.basemaps.cartocdn.com/${style}/{z}/{x}/{y}{r}.png`, {subdomains:"abcd", maxZoom:19,
+    attribution:'© <a href="https://www.openstreetmap.org/copyright">OSM</a> © <a href="https://carto.com/attributions">CARTO</a>'}).addTo(map);
+  tiles._stil = style;
+}
+map.on("moveend", () => store.set("ansicht", {c:[+map.getCenter().lat.toFixed(4), +map.getCenter().lng.toFixed(4)], z:map.getZoom()}));
+
+// ---------- Farbschemata ----------
+const THEMES = [{id:"auto",name:"🌓 Auto"},{id:"light",name:"☀️ Hell"},{id:"dark",name:"🌙 Dunkel"},
+  {id:"mitternacht",name:"🌌 Mitternacht"},{id:"grau",name:"🩶 Grau"},{id:"schwarz",name:"⚫ Schwarz"},{id:"sepia",name:"📜 Sepia"}];
+const mq = window.matchMedia ? matchMedia("(prefers-color-scheme: light)") : null;
+let theme = store.get("theme","dark");
+function applyTheme(t){
+  const real = t==="auto" ? (mq && mq.matches ? "light" : "dark") : t;
+  const hell = real==="light" || real==="sepia";
+  document.body.classList.toggle("light", hell);
+  if(["mitternacht","grau","schwarz","sepia"].includes(real)) document.body.dataset.theme = real; else delete document.body.dataset.theme;
+  const bg = {light:"#f4f6f9",sepia:"#f3ead6",mitternacht:"#070b1a",grau:"#1d2025",schwarz:"#000000"}[real] || "#0a0d12";
+  document.querySelector('meta[name="theme-color"]').content = bg;
+  $("themeMenu").innerHTML = '<div class="mt">Farbschema</div>' + THEMES.map(x=>`<button data-t="${x.id}" class="${x.id===t?"on":""}">${x.name}</button>`).join("");
+  setTiles(hell);
+}
+applyTheme(theme);
+if(mq && mq.addEventListener) mq.addEventListener("change", () => { if(theme==="auto") applyTheme(theme); });
+$("themeMenu").addEventListener("click", e => { const b=e.target.closest("[data-t]"); if(!b) return; theme=b.dataset.t; store.set("theme",theme); applyTheme(theme); schliesseMenus(); });
+
+// ---------- Orte ----------
+const ORTE = [
+  ["🏠","Niederbayern",[48.62,12.25],9],["🥨","Bayern",[48.95,11.4],7],["🇩🇪","Deutschland",[51.1,10.4],6],
+  ["✈️","Flughafen München",[48.354,11.786],11],["⚓","Hamburger Hafen",[53.54,9.93],11],["🌊","Deutsche Bucht",[54.2,7.9],8],
+  ["⛵","Ostsee",[54.5,11.5],7],["🏔️","Bodensee",[47.62,9.37],10],["🇪🇺","Europa",[50,10],4],["🌍","Ganze Welt",[30,10],2]];
+$("ortMenu").innerHTML = '<div class="mt">Springen zu</div>' + ORTE.map((o,i)=>`<button data-o="${i}">${o[0]} ${o[1]}</button>`).join("") + '<button data-o="gps">🧭 Mein Standort</button>';
+$("ortMenu").addEventListener("click", e => {
+  const b=e.target.closest("[data-o]"); if(!b) return; schliesseMenus();
+  if(b.dataset.o==="gps"){
+    if(!navigator.geolocation) return zeigeHinweis("Standort wird von diesem Gerät nicht unterstützt", 3000);
+    navigator.geolocation.getCurrentPosition(p => map.setView([p.coords.latitude,p.coords.longitude], 10), () => zeigeHinweis("Standort nicht freigegeben", 3000), {timeout:10000});
+    return;
+  }
+  const o = ORTE[+b.dataset.o]; map.setView(o[2], o[3]);
+});
+function schliesseMenus(){ $("ortMenu").classList.remove("show"); $("themeMenu").classList.remove("show"); }
+$("ortBtn").addEventListener("click", e => { e.stopPropagation(); $("themeMenu").classList.remove("show"); $("ortMenu").classList.toggle("show"); });
+$("themeBtn").addEventListener("click", e => { e.stopPropagation(); $("ortMenu").classList.remove("show"); $("themeMenu").classList.toggle("show"); });
+document.addEventListener("click", e => { if(!e.target.closest(".menu,.ib")) schliesseMenus(); });
+
+// ---------- Hinweis & Stand ----------
+let hinweisT = 0;
+function zeigeHinweis(text, ms){ const h=$("hinweis"); h.textContent=text; h.classList.add("show"); clearTimeout(hinweisT); if(ms) hinweisT=setTimeout(()=>h.classList.remove("show"), ms); }
+function versteckeHinweis(){ $("hinweis").classList.remove("show"); }
+function uhr(d){ return d.toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit",second:"2-digit"}); }
+function setStand(t){ $("stand").textContent = t; }
+
+// ---------- Ebenen ----------
+const ebenen = store.get("ebenen", {flug:true, schiff:true, sat:true, cam:false});
+const gruppe = {flug:L.layerGroup(), schiff:L.layerGroup(), sat:L.layerGroup(), cam:L.layerGroup()};
+function setEbene(l, an){
+  ebenen[l]=an; store.set("ebenen", ebenen);
+  document.querySelector(`.eb[data-l="${l}"]`).classList.toggle("an", an);
+  if(an){ gruppe[l].addTo(map); STARTE[l](); } else { map.removeLayer(gruppe[l]); STOPPE[l](); $("n-"+l).textContent="aus"; if(auswahl && auswahl.l===l) schliesseInfo(); }
+}
+document.querySelectorAll(".eb").forEach(b => b.addEventListener("click", () => setEbene(b.dataset.l, !ebenen[b.dataset.l])));
+
+// ---------- Info-Karte ----------
+let auswahl = null; // {l, id}
+function zeigeInfo(l, id, html, farbe){
+  auswahl = {l, id};
+  const i=$("info"); i.style.setProperty("--f", farbe); i.innerHTML = html; i.classList.add("show");
+  i.querySelector(".zu").addEventListener("click", schliesseInfo);
+}
+function schliesseInfo(){ const alt=auswahl; auswahl=null; $("info").classList.remove("show"); if(alt&&alt.l==="flug") markiereFlug(alt.id,false); if(alt&&alt.l==="sat") bahn.clearLayers(); }
+map.on("click", schliesseInfo);
+document.addEventListener("keydown", e => { if(e.key==="Escape"){ schliesseInfo(); schliesseMenus(); $("dlg").classList.remove("show"); } });
+const kopf = (typ, titel) => `<div class="kopf"><div style="min-width:0"><div class="typ">${esc(typ)}</div><h2>${esc(titel)}</h2></div><button class="zu" aria-label="Schließen">✕</button></div>`;
+const wert = (label, w, breit) => `<div class="wert${breit?" breit":""}"><b>${esc(w)}</b><span>${esc(label)}</span></div>`;
+
+// ================= FLUGZEUGE =================
+const FLUG_QUELLEN = [
+  {n:"adsb.lol", u:(la,lo,r)=>`https://api.adsb.lol/v2/point/${la}/${lo}/${r}`},
+  {n:"airplanes.live", u:(la,lo,r)=>`https://api.airplanes.live/v2/point/${la}/${lo}/${r}`},
+  {n:"adsb.fi", u:(la,lo,r)=>`https://opendata.adsb.fi/api/v2/lat/${la}/lon/${lo}/dist/${r}`}];
+let flugQ = 0, flugTimer = 0, flugTick = 0, flugLaeuft = false;
+const flieger = new Map(); // hex -> {m, d, t}
+function hoeheFarbe(ft){
+  if(ft==="ground"||ft==null) return "#8a96a8";
+  const m = ft*0.3048;
+  if(m<1000) return "#ffd166"; if(m<3000) return "#ff9f43"; if(m<6000) return "#f0605d"; if(m<9000) return "#ff5fa2"; return "#b388ff";
+}
+function flugIcon(d, sel){
+  const c = hoeheFarbe(d.alt_baro);
+  return L.divIcon({className:"", iconSize:[22,22], iconAnchor:[11,11],
+    html:`<div class="ac${sel?" sel":""}" style="transform:rotate(${d.track||0}deg)"><svg viewBox="0 0 24 24"><path fill="${c}" stroke="#000" stroke-width=".6" d="M12 1.5c.8 0 1.3.9 1.3 2v5.6l8.2 4.6v2.2l-8.2-2.4v4.8l2.4 1.8v1.8L12 20.8l-3.7 1.1v-1.8l2.4-1.8v-4.8l-8.2 2.4v-2.2l8.2-4.6V3.5c0-1.1.5-2 1.3-2z"/></svg></div>`});
+}
+function radiusNm(){
+  const c = map.getCenter(), b = map.getBounds();
+  const km = c.distanceTo(b.getNorthEast())/1000;
+  return Math.max(10, Math.min(250, Math.round(km/1.852)));
+}
+async function ladeFlieger(){
+  clearTimeout(flugTimer);
+  if(!ebenen.flug) return;
+  if(map.getZoom() < 5){ gruppe.flug.clearLayers(); flieger.clear(); $("n-flug").textContent="zoomen"; zeigeHinweis("Für Flugzeuge näher heranzoomen", 0); zoomHinweis=true; flugTimer=setTimeout(ladeFlieger, 4000); return; }
+  if(zoomHinweis){ versteckeHinweis(); zoomHinweis=false; }
+  const c = map.getCenter(), r = radiusNm();
+  let daten = null;
+  for(let v=0; v<FLUG_QUELLEN.length && !daten; v++){
+    const q = FLUG_QUELLEN[(flugQ+v)%FLUG_QUELLEN.length];
+    try{
+      const ctl = new AbortController(); const to = setTimeout(()=>ctl.abort(), 8000);
+      const res = await fetch(q.u(c.lat.toFixed(3), c.lng.toFixed(3), r), {signal:ctl.signal, cache:"no-store"});
+      clearTimeout(to);
+      if(!res.ok) throw new Error(res.status);
+      const j = await res.json();
+      daten = j.ac || j.aircraft || [];
+      flugQ = (flugQ+v)%FLUG_QUELLEN.length; flugQuelle = q.n;
+    }catch(e){ /* nächste Quelle */ }
+  }
+  if(!ebenen.flug) return;
+  if(daten){
+    const jetzt = Date.now(), gesehen = new Set();
+    for(const d of daten){
+      if(d.lat==null || d.lon==null || !d.hex) continue;
+      gesehen.add(d.hex);
+      let f = flieger.get(d.hex);
+      const sel = auswahl && auswahl.l==="flug" && auswahl.id===d.hex;
+      if(!f){
+        const m = L.marker([d.lat,d.lon], {icon:flugIcon(d, sel), keyboard:false}).addTo(gruppe.flug);
+        m.on("click", ev => { L.DomEvent.stopPropagation(ev); waehleFlug(d.hex); });
+        f = {m, d, t:jetzt, la:d.lat, lo:d.lon};
+        flieger.set(d.hex, f);
+      }else{
+        const altFarbe = hoeheFarbe(f.d.alt_baro), neuFarbe = hoeheFarbe(d.alt_baro);
+        f.d = d; f.t = jetzt; f.la = d.lat; f.lo = d.lon;
+        f.m.setLatLng([d.lat,d.lon]);
+        if(altFarbe!==neuFarbe) f.m.setIcon(flugIcon(d, sel));
+        else { const el=f.m.getElement(); const a=el&&el.querySelector(".ac"); if(a) a.style.transform=`rotate(${d.track||0}deg)`; }
+      }
+    }
+    for(const [hex,f] of flieger) if(!gesehen.has(hex)){ gruppe.flug.removeLayer(f.m); flieger.delete(hex); }
+    $("n-flug").textContent = fmt(flieger.size);
+    setStand(`Flugzeuge ${uhr(new Date())} · ${flugQuelle}`);
+    if(auswahl && auswahl.l==="flug"){ if(flieger.has(auswahl.id)) waehleFlug(auswahl.id, true); }
+  }else{
+    $("n-flug").textContent = "Fehler";
+    zeigeHinweis("Flugdaten gerade nicht erreichbar – neuer Versuch läuft", 5000);
+  }
+  flugTimer = setTimeout(ladeFlieger, 10000);
+}
+let flugQuelle = "", zoomHinweis = false;
+// Flugzeuge zwischen den Abrufen weiterbewegen (geschätzt aus Tempo und Kurs)
+function bewegeFlieger(){
+  const jetzt = Date.now();
+  for(const f of flieger.values()){
+    const d=f.d; if(!d.gs || d.track==null || d.alt_baro==="ground") continue;
+    const sek = (jetzt - f.t)/1000; if(sek>40) continue;
+    const km = d.gs*1.852*sek/3600;
+    const la = f.la + km*Math.cos(d.track*RAD)/111.32;
+    const lo = f.lo + km*Math.sin(d.track*RAD)/(111.32*Math.cos(f.la*RAD));
+    f.m.setLatLng([la,lo]);
+  }
+}
+function markiereFlug(hex, an){ const f=flieger.get(hex); if(f) f.m.setIcon(flugIcon(f.d, an)); }
+function waehleFlug(hex, nurAktualisieren){
+  const f = flieger.get(hex); if(!f) return;
+  if(!nurAktualisieren){ if(auswahl && auswahl.l==="flug" && auswahl.id!==hex) markiereFlug(auswahl.id,false); markiereFlug(hex,true); }
+  const d = f.d;
+  const boden = d.alt_baro==="ground";
+  const hoehe = boden ? "am Boden" : (d.alt_baro!=null ? fmt(d.alt_baro*0.3048)+" m" : "–");
+  const notfall = d.emergency && d.emergency!=="none" ? `<p class="klein" style="color:var(--red);font-weight:700">⚠ Notfall gemeldet: ${esc(d.emergency)}</p>` : "";
+  const name = (d.flight||"").trim() || d.r || d.hex.toUpperCase();
+  zeigeInfo("flug", hex, kopf("Flugzeug", name) + notfall + `<div class="werte">
+    ${wert("Höhe", hoehe)}${wert("Tempo", d.gs!=null ? fmt(d.gs*1.852)+" km/h" : "–")}
+    ${wert("Kurs", d.track!=null ? fmt(d.track)+"°" : "–")}${wert("Steigen/Sinken", d.baro_rate!=null ? fmt(d.baro_rate*0.00508,1)+" m/s" : "–")}
+    ${wert("Kennzeichen", d.r||"–")}${wert("Typ", d.t||"–")}
+    ${d.desc ? wert("Modell", d.desc, true) : ""}${d.ownOp ? wert("Betreiber", d.ownOp, true) : ""}
+    ${wert("Transponder", "#"+d.hex.toUpperCase())}${wert("Squawk", d.squawk||"–")}
+  </div>
+  <div class="links"><a href="https://adsb.lol/?icao=${encodeURIComponent(d.hex)}" target="_blank" rel="noopener">Flugweg ansehen</a>${(d.flight||"").trim()?`<a href="https://www.flightradar24.com/data/flights/${encodeURIComponent(d.flight.trim().toLowerCase())}" target="_blank" rel="noopener">Flug-Infos</a>`:""}</div>
+  <p class="klein">Quelle: ${esc(flugQuelle)} · Farbe zeigt die Höhe (gelb niedrig → lila hoch)</p>`, "var(--orange)");
+}
+map.on("moveend", () => { if(ebenen.flug){ clearTimeout(flugMoveT); flugMoveT=setTimeout(ladeFlieger, 600); } });
+let flugMoveT = 0;
+
+// ================= SATELLITEN =================
+let satLib = null, sats = [], satTimer = 0, satLaeuft = false, starlink = store.get("starlink", false), starlinkGeladen = false;
+const bahn = L.layerGroup().addTo(map);
+const satMarker = [];
+function ladeSkript(src){ return new Promise((ok,fehl)=>{ const s=document.createElement("script"); s.src=src; s.onload=ok; s.onerror=fehl; document.head.appendChild(s); }); }
+async function holeTLE(datei, gruppeName){
+  // 1. eigene, vom Server gesammelte Datei · 2. direkt von CelesTrak (höchstens alle 2 Stunden)
+  if(datei){ try{ const r=await fetch(`data/${datei}.json`, {cache:"no-cache"}); if(r.ok){ const j=await r.json(); if(j.sats && j.sats.length) return j.sats; } }catch(e){} }
+  if(!gruppeName) return [];
+  const key = "tle-"+gruppeName, alt = store.get(key, null);
+  if(alt && Date.now()-alt.t < 2*3600e3) return alt.s;
+  try{
+    const r = await fetch(`https://celestrak.org/NORAD/elements/gp.php?GROUP=${gruppeName}&FORMAT=tle`);
+    if(!r.ok) throw 0;
+    const zeilen = (await r.text()).split(/\r?\n/).map(z=>z.trim()).filter(Boolean), s=[];
+    for(let i=0;i+2<zeilen.length;i+=3) if(zeilen[i+1].startsWith("1 ")) s.push({n:zeilen[i], a:zeilen[i+1], b:zeilen[i+2], g:gruppeName});
+    try{ if(gruppeName!=="starlink") store.set(key, {t:Date.now(), s}); }catch(e){}
+    return s;
+  }catch(e){ return alt ? alt.s : []; }
+}
+const SAT_ART = {stations:"Raumstation", visual:"Gut sichtbar", "gps-ops":"GPS", galileo:"Galileo", weather:"Wetter", starlink:"Starlink"};
+const SAT_FARBE = {stations:"#ffffff", visual:"#b388ff", "gps-ops":"#4c9aff", galileo:"#1fcf8f", weather:"#f5c542", starlink:"#6b5a9a"};
+async function starteSat(){
+  if(satLaeuft) return; satLaeuft = true;
+  $("n-sat").textContent = "lädt";
+  try{
+    if(!satLib){ await ladeSkript("https://cdn.jsdelivr.net/npm/satellite.js@4.1.4/dist/satellite.min.js"); satLib = window.satellite; }
+  }catch(e){ $("n-sat").textContent="Fehler"; satLaeuft=false; return; }
+  if(!sats.length){
+    let roh = await holeTLE("satelliten", null);
+    if(!roh.length){ // Ersatz ohne eigene Datei: direkt von CelesTrak
+      for(const g of ["stations","visual","gps-ops","galileo","weather"]) roh.push(...await holeTLE(null, g));
+    }
+    const doppelt = new Set();
+    for(const s of roh){
+      const nr = s.a.slice(2,7).trim(); if(doppelt.has(nr)) continue; doppelt.add(nr);
+      try{ sats.push({n:s.n, nr, g:s.g, rec:satLib.twoline2satrec(s.a, s.b)}); }catch(e){}
+    }
+  }
+  if(starlink) await ladeStarlink();
+  if(!ebenen.sat){ satLaeuft=false; return; }
+  zeichneSats(true);
+  satTimer = setInterval(zeichneSats, 2000);
+}
+async function ladeStarlink(){
+  if(starlinkGeladen) return; starlinkGeladen = true;
+  const l = await holeTLE("starlink", "starlink");
+  for(const s of l){ try{ sats.push({n:s.n, nr:s.a.slice(2,7).trim(), g:"starlink", rec:satLib.twoline2satrec(s.a, s.b)}); }catch(e){} }
+}
+function satPos(rec, datum){
+  const pv = satLib.propagate(rec, datum);
+  if(!pv || !pv.position || typeof pv.position!=="object") return null;
+  const gd = satLib.eciToGeodetic(pv.position, satLib.gstime(datum));
+  const v = pv.velocity; const tempo = v ? Math.sqrt(v.x*v.x+v.y*v.y+v.z*v.z) : null;
+  return {la:satLib.degreesLat(gd.latitude), lo:satLib.degreesLong(gd.longitude), h:gd.height, v:tempo};
+}
+let satZaehler = 0;
+function zeichneSats(neu){
+  if(!ebenen.sat) return;
+  const d = new Date(); satZaehler++;
+  let n = 0;
+  sats.forEach((s,i) => {
+    if(s.g==="starlink"){
+      if(!starlink){ if(satMarker[i]){ gruppe.sat.removeLayer(satMarker[i]); satMarker[i]=null; } return; }
+      if(!neu && satZaehler%3 && satMarker[i]){ n++; return; } // Starlink nur alle 6 Sekunden neu rechnen
+    }
+    const p = satPos(s.rec, d); s.p = p;
+    if(!p || isNaN(p.la)) return;
+    n++;
+    let m = satMarker[i];
+    const wichtig = s.g==="stations";
+    if(!m){
+      m = L.circleMarker([p.la,p.lo], {renderer:canvas, radius:wichtig?6:(s.g==="starlink"?2:3.5), color:wichtig?"#b388ff":"#000", weight:wichtig?2:.5, fillColor:SAT_FARBE[s.g]||"#b388ff", fillOpacity:.95});
+      m.on("click", ev => { L.DomEvent.stopPropagation(ev); waehleSat(i); });
+      if(wichtig && /ISS|TIANHE|CSS/.test(s.n)) m.bindTooltip(s.n.includes("ISS")?"ISS":"Tiangong", {permanent:true, direction:"right", className:"sat-lbl", offset:[6,0]});
+      m.addTo(gruppe.sat); satMarker[i]=m;
+    }else m.setLatLng([p.la,p.lo]);
+  });
+  $("n-sat").textContent = fmt(n);
+  if(auswahl && auswahl.l==="sat") waehleSat(auswahl.id, true);
+}
+function stoppeSat(){ clearInterval(satTimer); satLaeuft=false; satMarker.forEach((m,i)=>{ if(m){ gruppe.sat.removeLayer(m); satMarker[i]=null; } }); bahn.clearLayers(); }
+function zeichneBahn(s){
+  bahn.clearLayers();
+  const jetzt = Date.now(), teile=[[]];
+  const min = Math.max(90, Math.round(2*Math.PI/s.rec.no)); // eine Erdumrundung
+  for(let t=0; t<=min; t++){
+    const p = satPos(s.rec, new Date(jetzt + t*60000)); if(!p) continue;
+    const akt = teile[teile.length-1], vor = akt[akt.length-1];
+    if(vor && Math.abs(vor[1]-p.lo)>180) teile.push([]);
+    teile[teile.length-1].push([p.la,p.lo]);
+  }
+  teile.forEach(t => L.polyline(t, {color:"#b388ff", weight:2, dashArray:"6 6", opacity:.85, interactive:false}).addTo(bahn));
+}
+function waehleSat(i, nurAktualisieren){
+  const s = sats[i]; if(!s || !s.p) return;
+  if(!nurAktualisieren) zeichneBahn(s);
+  const umlauf = 2*Math.PI/s.rec.no; // Minuten
+  zeigeInfo("sat", i, kopf("Satellit · "+(SAT_ART[s.g]||""), s.n) + `<div class="werte">
+    ${wert("Höhe", fmt(s.p.h)+" km")}${wert("Tempo", s.p.v ? fmt(s.p.v*3600)+" km/h" : "–")}
+    ${wert("Breite", fmt(s.p.la,2)+"°")}${wert("Länge", fmt(s.p.lo,2)+"°")}
+    ${wert("Eine Erdumrundung", fmt(umlauf)+" Min")}${wert("Katalog-Nr.", s.nr)}
+  </div>
+  <div class="links"><a href="https://celestrak.org/NORAD/elements/gp.php?CATNR=${encodeURIComponent(s.nr)}&FORMAT=tle" target="_blank" rel="noopener">Bahndaten</a><a href="https://www.n2yo.com/satellite/?s=${encodeURIComponent(+s.nr)}" target="_blank" rel="noopener">Überflüge</a></div>
+  <p class="klein">Gestrichelt: die Bahn der nächsten Erdumrundung. Position live berechnet.</p>`, "var(--lila)");
+}
+
+// ================= SCHIFFE =================
+let schiffTimer = 0, schiffDaten = null;
+const schiffMarker = new Map();
+const SCHIFF_ART = t => { if(t>=70&&t<80) return ["Frachtschiff","#1fcf8f"]; if(t>=80&&t<90) return ["Tanker","#f0605d"]; if(t>=60&&t<70) return ["Passagierschiff","#4c9aff"];
+  if(t===30) return ["Fischerei","#f5c542"]; if(t===31||t===32||t===52) return ["Schlepper","#ff9f43"]; if(t===36||t===37) return ["Sport / Segeln","#ff5fa2"];
+  if(t>=40&&t<50) return ["Schnellboot","#4cd6ff"]; if(t===35) return ["Militär","#9aa5b1"]; if(t===51) return ["Rettung","#ff4d4d"]; return ["Sonstiges","#9aa5b1"]; };
+function schiffIcon(s){
+  const [,c] = SCHIFF_ART(s.ty||0);
+  const kurs = (s.h!=null && s.h<360) ? s.h : (s.c||0);
+  const faehrt = (s.s||0) > 0.5;
+  const form = faehrt ? "M8 1 L13 14 L8 11.5 L3 14 Z" : "M8 3 a5 5 0 1 0 .01 0 Z";
+  return L.divIcon({className:"sh", iconSize:[16,16], iconAnchor:[8,8], html:`<svg viewBox="0 0 16 16" style="transform:rotate(${faehrt?kurs:0}deg)"><path d="${form}" fill="${c}" stroke="#000" stroke-width=".8"/></svg>`});
+}
+async function ladeSchiffe(){
+  clearTimeout(schiffTimer);
+  if(!ebenen.schiff) return;
+  try{
+    const r = await fetch("data/schiffe.json", {cache:"no-cache"});
+    if(!r.ok) throw 0;
+    schiffDaten = await r.json();
+  }catch(e){ schiffDaten = null; }
+  if(!ebenen.schiff) return;
+  if(!schiffDaten || !schiffDaten.schiffe || !schiffDaten.schiffe.length){
+    $("n-schiff").textContent = "bald";
+    if(!$("hinweis").classList.contains("show")) zeigeHinweis("Schiffe erscheinen, sobald der Schiffs-Schlüssel eingerichtet ist", 6000);
+  }else{
+    const gesehen = new Set();
+    for(const s of schiffDaten.schiffe){
+      gesehen.add(s.m);
+      let m = schiffMarker.get(s.m);
+      if(!m){ m = L.marker([s.la,s.lo], {icon:schiffIcon(s), keyboard:false}).addTo(gruppe.schiff); m.on("click", ev => { L.DomEvent.stopPropagation(ev); waehleSchiff(s.m); }); schiffMarker.set(s.m, m); }
+      else { m.setLatLng([s.la,s.lo]); m.setIcon(schiffIcon(s)); }
+      m._s = s;
+    }
+    for(const [k,m] of schiffMarker) if(!gesehen.has(k)){ gruppe.schiff.removeLayer(m); schiffMarker.delete(k); }
+    $("n-schiff").textContent = fmt(schiffMarker.size);
+    if(auswahl && auswahl.l==="schiff") waehleSchiff(auswahl.id);
+  }
+  schiffTimer = setTimeout(ladeSchiffe, 60000);
+}
+function vorMin(iso){ const m = Math.round((Date.now()-new Date(iso))/60000); return isNaN(m) ? "–" : m<1 ? "gerade eben" : m<60 ? `vor ${m} Min` : `vor ${Math.round(m/60)} Std`; }
+function waehleSchiff(mmsi){
+  const m = schiffMarker.get(mmsi); if(!m) return; const s = m._s;
+  const [art] = SCHIFF_ART(s.ty||0);
+  const laenge = s.l ? fmt(s.l)+" m" : "–";
+  zeigeInfo("schiff", mmsi, kopf("Schiff · "+art, s.n || "MMSI "+s.m) + `<div class="werte">
+    ${wert("Tempo", s.s!=null ? fmt(s.s*1.852,1)+" km/h" : "–")}${wert("Kurs", s.c!=null ? fmt(s.c)+"°" : "–")}
+    ${wert("Ziel", s.d||"–", true)}
+    ${wert("Länge", laenge)}${wert("MMSI", s.m)}
+    ${wert("Letzte Meldung", vorMin(s.t), true)}
+  </div>
+  <div class="links"><a href="https://www.vesselfinder.com/de/vessels/details/${encodeURIComponent(s.m)}" target="_blank" rel="noopener">Schiff ansehen</a></div>
+  <p class="klein">Quelle: aisstream.io · Daten werden alle 15 Minuten gesammelt, Stand ${schiffDaten ? esc(vorMin(schiffDaten.stand)) : "–"}.</p>`, "var(--blue)");
+}
+
+// ================= WEBCAMS =================
+let camTimer = 0, camAbort = null;
+const camDaten = new Map();
+function windyKey(){ return store.get("windy", "") || WINDY_KEY_STANDARD; }
+async function ladeCams(){
+  clearTimeout(camTimer);
+  if(!ebenen.cam) return;
+  const key = windyKey();
+  if(!key){ $("n-cam").textContent="Schlüssel"; gruppe.cam.clearLayers(); zeigeHinweis("Für Webcams einen Windy-Schlüssel unter ⚙️ eintragen", 6000); return; }
+  const b = map.getBounds(), z = Math.max(4, Math.min(18, map.getZoom()));
+  const url = `https://api.windy.com/webcams/api/v3/map/clusters?northLat=${b.getNorth().toFixed(4)}&southLat=${b.getSouth().toFixed(4)}&eastLon=${b.getEast().toFixed(4)}&westLon=${b.getWest().toFixed(4)}&zoom=${z}&include=images,location,urls,player&lang=de`;
+  try{
+    if(camAbort) camAbort.abort(); camAbort = new AbortController();
+    const r = await fetch(url, {headers:{"x-windy-api-key":key}, signal:camAbort.signal});
+    if(r.status===401||r.status===403){ $("n-cam").textContent="Schlüssel?"; zeigeHinweis("Windy-Schlüssel ungültig – bitte unter ⚙️ prüfen", 6000); return; }
+    if(!r.ok) throw 0;
+    const j = await r.json(); const liste = Array.isArray(j) ? j : (j.webcams||[]);
+    if(!ebenen.cam) return;
+    gruppe.cam.clearLayers(); camDaten.clear();
+    let summe = 0;
+    for(const w of liste){
+      const loc = w.location; if(!loc) continue;
+      const anz = w.clusterSize || 1; summe += anz;
+      camDaten.set(String(w.webcamId), w);
+      const m = L.marker([loc.latitude, loc.longitude], {icon:L.divIcon({className:"", iconSize:[26,26], iconAnchor:[13,13], html:`<div class="cam${anz>1?" viele":""}">${anz>1?(anz>99?"99+":anz):"📷"}</div>`}), keyboard:false});
+      m.on("click", ev => { L.DomEvent.stopPropagation(ev); if(anz>1 && map.getZoom()<14) map.setView([loc.latitude,loc.longitude], map.getZoom()+2); else waehleCam(String(w.webcamId)); });
+      m.addTo(gruppe.cam);
+    }
+    $("n-cam").textContent = fmt(summe);
+  }catch(e){ if(e && e.name==="AbortError") return; $("n-cam").textContent="Fehler"; }
+  camTimer = setTimeout(ladeCams, 9*60000); // Bild-Links laufen nach 10 Minuten ab
+}
+async function waehleCam(id){
+  let w = camDaten.get(id); if(!w) return;
+  const zeig = w => {
+    const bild = w.images && w.images.current ? (w.images.current.preview || w.images.current.thumbnail) : "";
+    const ort = w.location ? [w.location.city, w.location.region, w.location.country].filter(Boolean).join(", ") : "";
+    const seite = (w.urls && (w.urls.detail || w.urls.provider)) || `https://www.windy.com/webcams/${id}`;
+    const zeitraffer = w.player && (w.player.day || w.player.live || w.player.lifetime);
+    const zr = typeof zeitraffer==="string" ? zeitraffer : (zeitraffer && zeitraffer.embed) || "";
+    zeigeInfo("cam", id, kopf("Webcam", w.title || "Webcam") + (bild ? `<a href="${esc(seite)}" target="_blank" rel="noopener"><img src="${esc(bild)}" alt="Aktuelles Bild der Webcam"></a>` : "") + `<div class="werte">
+      ${wert("Ort", ort||"–", true)}${wert("Letztes Bild", w.lastUpdatedOn ? new Date(w.lastUpdatedOn).toLocaleString("de-DE",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}) : "–", true)}
+    </div>
+    <div class="links"><a href="${esc(seite)}" target="_blank" rel="noopener">Bei Windy ansehen</a>${zr?`<a href="${esc(zr)}" target="_blank" rel="noopener">Zeitraffer</a>`:""}</div>
+    <p class="klein">Webcams von <a href="https://www.windy.com/" target="_blank" rel="noopener">windy.com</a> · Gratis-Version zeigt kleine Bilder.</p>`, "var(--grn)");
+  };
+  zeig(w);
+  try{ // frisches Bild holen
+    const r = await fetch(`https://api.windy.com/webcams/api/v3/webcams/${encodeURIComponent(id)}?include=images,location,urls,player&lang=de`, {headers:{"x-windy-api-key":windyKey()}});
+    if(r.ok){ const neu = await r.json(); if(auswahl && auswahl.id===id){ camDaten.set(id, neu); zeig(neu); } }
+  }catch(e){}
+}
+let camMoveT = 0;
+map.on("moveend", () => { if(ebenen.cam){ clearTimeout(camMoveT); camMoveT=setTimeout(ladeCams, 700); } });
+
+// ---------- Start/Stopp je Ebene ----------
+const STARTE = {flug:()=>{ ladeFlieger(); clearInterval(flugTick); flugTick=setInterval(bewegeFlieger, 1000); }, schiff:ladeSchiffe, sat:starteSat, cam:ladeCams};
+const STOPPE = {flug:()=>{ clearTimeout(flugTimer); clearInterval(flugTick); gruppe.flug.clearLayers(); flieger.clear(); versteckeHinweis(); },
+  schiff:()=>{ clearTimeout(schiffTimer); gruppe.schiff.clearLayers(); schiffMarker.clear(); }, sat:stoppeSat,
+  cam:()=>{ clearTimeout(camTimer); gruppe.cam.clearLayers(); camDaten.clear(); }};
+
+// Seite im Hintergrund: Abrufe pausieren
+document.addEventListener("visibilitychange", () => {
+  if(document.hidden){ clearTimeout(flugTimer); clearInterval(flugTick); clearInterval(satTimer); satLaeuft=false; }
+  else { if(ebenen.flug) STARTE.flug(); if(ebenen.sat) starteSat(); if(ebenen.schiff) ladeSchiffe(); }
+});
+
+// ---------- Einstellungen ----------
+$("infoBtn").addEventListener("click", () => { $("windyKey").value = store.get("windy",""); $("starlink").checked = starlink; $("dlg").classList.add("show"); });
+$("dlgZu").addEventListener("click", () => $("dlg").classList.remove("show"));
+$("dlg").addEventListener("click", e => { if(e.target.id==="dlg") $("dlg").classList.remove("show"); });
+$("dlgOk").addEventListener("click", async () => {
+  store.set("windy", $("windyKey").value.trim());
+  const sl = $("starlink").checked;
+  $("dlg").classList.remove("show");
+  if(sl!==starlink){ starlink=sl; store.set("starlink", sl); if(sl && satLib){ zeigeHinweis("Starlink wird geladen …", 3000); await ladeStarlink(); } if(ebenen.sat) zeichneSats(true); }
+  if(ebenen.cam) ladeCams(); else if(windyKey()) setEbene("cam", true);
+});
+
+// ---------- Los geht's ----------
+for(const l of ["flug","schiff","sat","cam"]) setEbene(l, !!ebenen[l]);
+
+if("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(()=>{}));
+}
+</script>
+</body>
+</html>

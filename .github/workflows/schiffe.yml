@@ -1,0 +1,31 @@
+name: Schiffe sammeln
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: daten
+  cancel-in-progress: false
+jobs:
+  schiffe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Schiffe von aisstream.io holen
+        env:
+          AISSTREAM_KEY: ${{ secrets.AISSTREAM_KEY }}
+        run: node scripts/schiffe.mjs
+      - name: Speichern
+        run: |
+          git config user.name "kompass-bot"
+          git config user.email "kompass-bot@users.noreply.github.com"
+          git add data/schiffe.json 2>/dev/null || true
+          git diff --cached --quiet && exit 0
+          git commit -m "Schiffe aktualisiert"
+          for i in 1 2 3; do git pull --rebase -q && git push -q && exit 0; sleep 5; done

@@ -1,0 +1,29 @@
+name: Satelliten aktualisieren
+on:
+  schedule:
+    - cron: "17 */6 * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: daten
+  cancel-in-progress: false
+jobs:
+  satelliten:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Bahndaten von CelesTrak holen
+        run: node scripts/satelliten.mjs
+      - name: Speichern
+        run: |
+          git config user.name "kompass-bot"
+          git config user.email "kompass-bot@users.noreply.github.com"
+          git add data/satelliten.json data/starlink.json
+          git diff --cached --quiet && exit 0
+          git commit -m "Satelliten aktualisiert"
+          for i in 1 2 3; do git pull --rebase -q && git push -q && exit 0; sleep 5; done
