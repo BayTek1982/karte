@@ -272,7 +272,7 @@ const kopf = (typ, titel) => `<div class="kopf"><div style="min-width:0"><div cl
 const wert = (label, w, breit) => `<div class="wert${breit?" breit":""}"><b>${esc(w)}</b><span>${esc(label)}</span></div>`;
 
 // ================= FLUGZEUGE =================
-const FLUG_VERMITTLER = ""; // Adresse des eigenen Cloudflare-Workers, z. B. "https://karte-flug.NAME.workers.dev"
+const FLUG_VERMITTLER = "https://karte-flug.bayazit-tekin.workers.dev"; // Adresse des eigenen Cloudflare-Workers, z. B. "https://karte-flug.NAME.workers.dev"
 const FLUG_QUELLEN = [
   ...(FLUG_VERMITTLER ? [{n:"adsb.lol", u:(la,lo,r)=>`${FLUG_VERMITTLER}/v2/point/${la}/${lo}/${r}`}] : []),
   {n:"adsb.lol", u:(la,lo,r)=>`https://api.adsb.lol/v2/point/${la}/${lo}/${r}`},
