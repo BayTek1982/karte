@@ -459,6 +459,7 @@ function zeichneSats(neu){
     }else m.setLatLng([p.la,p.lo]);
   });
   $("n-sat").textContent = fmt(n);
+  if(!flieger.size) setStand(`Satelliten live · ${uhr(d)}`);
   if(auswahl && auswahl.l==="sat") waehleSat(auswahl.id, true);
 }
 function stoppeSat(){ clearInterval(satTimer); satLaeuft=false; satMarker.forEach((m,i)=>{ if(m){ gruppe.sat.removeLayer(m); satMarker[i]=null; } }); bahn.clearLayers(); }
