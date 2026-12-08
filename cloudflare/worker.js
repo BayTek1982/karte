@@ -1,11 +1,30 @@
 // Kompass Karte – kleiner Vermittler (Cloudflare Worker, kostenlos)
-// Flugdienste und Windy erlauben keinen direkten Abruf aus dem Browser.
+// Flugdienste, Windy und OpenSky erlauben keinen direkten Abruf aus dem Browser.
 // Dieser Worker holt die Daten und gibt sie mit Freigabe an karte.kompassapps.de weiter.
-// Optional: Unter Settings → Variables and Secrets ein Secret "WINDY_KEY" anlegen,
-// dann laufen die Webcams auf allen Geräten ohne eigenen Schlüssel.
+//
+// Optionale Secrets (Settings → Variables and Secrets):
+//   WINDY_KEY       – Webcams laufen dann auf allen Geräten ohne eigenen Schlüssel
+//   OPENSKY_ID      – Client-ID von opensky-network.org (für „alle Flugzeuge der Welt“)
+//   OPENSKY_SECRET  – das dazugehörige Client-Secret
 const ERLAUBT = ["https://karte.kompassapps.de"];
 const FLUG = ["https://api.adsb.lol", "https://api.airplanes.live", "https://opendata.adsb.fi/api"];
 const WINDY = "https://api.windy.com/webcams/api/v3";
+const OPENSKY_TOKEN = "https://auth.opensky-network.org/auth/realms/opensky-network/protocol/openid-connect/token";
+let token = null, tokenBis = 0;
+
+async function openskyToken(env) {
+  if (!env.OPENSKY_ID || !env.OPENSKY_SECRET) return null;
+  if (token && Date.now() < tokenBis) return token;
+  const r = await fetch(OPENSKY_TOKEN, {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({ grant_type: "client_credentials", client_id: env.OPENSKY_ID, client_secret: env.OPENSKY_SECRET }),
+  });
+  if (!r.ok) return null;
+  const j = await r.json();
+  token = j.access_token; tokenBis = Date.now() + ((j.expires_in || 1800) - 60) * 1000;
+  return token;
+}
 
 export default {
   async fetch(request, env) {
@@ -13,12 +32,14 @@ export default {
     const kopf = {
       "Access-Control-Allow-Origin": ERLAUBT.includes(herkunft) ? herkunft : ERLAUBT[0],
       "Access-Control-Allow-Methods": "GET, OPTIONS",
+      "Access-Control-Expose-Headers": "X-Quelle, X-Alter",
       "Content-Type": "application/json; charset=utf-8",
     };
     if (request.method === "OPTIONS") return new Response(null, { headers: kopf });
     const url = new URL(request.url);
+    const fehler = (text, status) => new Response(JSON.stringify({ fehler: text }), { status, headers: kopf });
 
-    // ---- Flugzeuge: /v2/point/<breite>/<länge>/<radius>
+    // ---- Flugzeuge im Umkreis: /v2/point/<breite>/<länge>/<radius>
     const m = url.pathname.match(/^\/v2\/point\/(-?\d+(?:\.\d+)?)\/(-?\d+(?:\.\d+)?)\/(\d{1,3})$/);
     if (m) {
       const [, la, lo, r] = m;
@@ -31,7 +52,31 @@ export default {
           if (a.ok) return new Response(a.body, { headers: { ...kopf, "Cache-Control": "public, max-age=5", "X-Quelle": new URL(q).host } });
         } catch (e) { /* nächste Quelle */ }
       }
-      return new Response('{"fehler":"keine Flugquelle erreichbar"}', { status: 502, headers: kopf });
+      return fehler("keine Flugquelle erreichbar", 502);
+    }
+
+    // ---- Flug suchen: /v2/suche/<callsign|reg|hex>/<text>
+    const s = url.pathname.match(/^\/v2\/suche\/(callsign|reg|hex)\/([A-Za-z0-9-]{2,10})$/);
+    if (s) {
+      for (const q of FLUG.slice(0, 2)) {
+        try {
+          const a = await fetch(`${q}/v2/${s[1]}/${s[2]}`, { headers: { "User-Agent": "kompass-karte" }, cf: { cacheTtl: 10 } });
+          if (a.ok) return new Response(a.body, { headers: { ...kopf, "X-Quelle": new URL(q).host } });
+        } catch (e) { /* nächste Quelle */ }
+      }
+      return fehler("Suche gerade nicht möglich", 502);
+    }
+
+    // ---- Alle Flugzeuge der Welt (OpenSky): /v2/welt
+    if (url.pathname === "/v2/welt") {
+      const t = await openskyToken(env);
+      const ttl = t ? 120 : 900; // mit Konto alle 2 Minuten, ohne alle 15 Minuten
+      const a = await fetch("https://opensky-network.org/api/states/all", {
+        headers: t ? { Authorization: `Bearer ${t}` } : {},
+        cf: { cacheTtl: ttl, cacheEverything: true },
+      });
+      if (!a.ok) return fehler(a.status === 429 ? "OpenSky-Kontingent aufgebraucht" : "OpenSky nicht erreichbar", a.status);
+      return new Response(a.body, { headers: { ...kopf, "Cache-Control": `public, max-age=${Math.min(ttl, 120)}`, "X-Quelle": t ? "opensky-konto" : "opensky-anonym" } });
     }
 
     // ---- Webcams: /windy/webcams?... und /windy/webcams/<id>?...
@@ -40,13 +85,13 @@ export default {
       const p = new URLSearchParams(url.search);
       const key = env.WINDY_KEY || p.get("k") || "";
       p.delete("k");
-      if (!key) return new Response('{"fehler":"kein Windy-Schlüssel"}', { status: 401, headers: kopf });
+      if (!key) return fehler("kein Windy-Schlüssel", 401);
       const a = await fetch(`${WINDY}/webcams${w[1] || ""}?${p}`, {
         headers: { "x-windy-api-key": key, "Referer": "https://karte.kompassapps.de/", "Origin": "https://karte.kompassapps.de", "User-Agent": "kompass-karte" },
       });
       return new Response(a.body, { status: a.status, headers: { ...kopf, "Cache-Control": "no-store" } });
     }
 
-    return new Response('{"fehler":"unbekannter Pfad"}', { status: 404, headers: kopf });
+    return fehler("unbekannter Pfad", 404);
   },
 };
