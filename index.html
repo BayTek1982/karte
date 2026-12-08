@@ -52,7 +52,7 @@ body.sat .leaflet-tile-pane{filter:none}
 .leaflet-control-attribution a{color:var(--mut)!important}
 .leaflet-control-zoom a{background:var(--glass)!important;color:var(--txt)!important;border-color:var(--line)!important}
 .leaflet-bar{border:1px solid var(--line)!important;box-shadow:none!important}
-.leaflet-bottom{bottom:calc(var(--dockh,78px) + 4px)}
+.leaflet-bottom{bottom:calc(env(safe-area-inset-bottom) + 4px)}
 @media(max-width:640px){.leaflet-control-zoom{display:none}}
 
 /* Kopfleiste */
@@ -78,16 +78,22 @@ body.sat .leaflet-tile-pane{filter:none}
 .menu .mt{font-family:var(--mono);font-size:.66rem;color:var(--mut);letter-spacing:.08em;text-transform:uppercase;padding:8px 12px 4px}
 
 /* Ebenen-Leiste unten */
-.dock{position:fixed;z-index:1000;left:0;right:0;bottom:0;padding:0 10px calc(env(safe-area-inset-bottom) + 10px);pointer-events:none;display:flex;justify-content:center}
-.ebenen{pointer-events:auto;display:grid;grid-template-columns:repeat(auto-fit,minmax(62px,1fr));gap:6px;background:var(--glass);border:1px solid var(--line);border-radius:16px;padding:6px;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);width:min(980px,100%)}
-.eb{--f:var(--acc);display:flex;flex-direction:column;align-items:flex-start;gap:2px;background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:8px 10px;min-height:56px;text-align:left;transition:.15s}
-.eb .k{display:flex;align-items:center;gap:6px;font-family:var(--mono);font-size:.7rem;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--mut)}
-.eb .k i{width:8px;height:8px;border-radius:50%;background:var(--mut);flex:none}
-.eb .n{font-family:var(--mono);font-size:1.05rem;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}
+.brand{cursor:pointer;user-select:none}
+.brand:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.brand .pfeil{font-size:.8rem;color:var(--mut);transition:transform .2s;flex:none}
+.brand.offen .pfeil{transform:rotate(180deg)}
+.ebenen{position:fixed;z-index:1001;left:10px;top:calc(env(safe-area-inset-top) + 64px);width:min(300px,calc(100vw - 20px));max-height:calc(100dvh - 90px);overflow:auto;display:none;flex-direction:column;gap:4px;background:var(--glass);border:1px solid var(--line);border-radius:16px;padding:6px;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:0 12px 40px rgba(0,0,0,.3)}
+.ebenen.offen{display:flex}
+.eb{--f:var(--acc);display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--card2);border:1px solid var(--line);border-radius:11px;padding:0 12px;min-height:44px;text-align:left;transition:.15s;width:100%}
+.eb .k{display:flex;align-items:center;gap:8px;font-family:var(--mono);font-size:.74rem;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--mut)}
+.eb .k i{width:9px;height:9px;border-radius:50%;background:var(--mut);flex:none}
+.eb .n{font-family:var(--mono);font-size:.95rem;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
 .eb.an{border-color:color-mix(in srgb,var(--f) 70%,transparent);background:color-mix(in srgb,var(--f) 12%,var(--card2))}
 .eb.an .k{color:var(--f)}.eb.an .k i{background:var(--f)}
 .eb:not(.an) .n{color:var(--mut)}
-@media(max-width:520px){.ebenen{gap:4px;padding:5px}.eb{padding:7px 6px}.eb .k{font-size:.56rem;letter-spacing:0;gap:4px}.eb .k i{width:6px;height:6px}.eb .n{font-size:.9rem}}
+.ebenen .titel{display:flex;justify-content:space-between;align-items:center;font-family:var(--mono);font-size:.66rem;color:var(--mut);letter-spacing:.08em;text-transform:uppercase;padding:6px 8px 4px}
+.ebenen .titel button{background:none;border:0;color:var(--mut);font:inherit;padding:4px 6px;border-radius:6px}
+.ebenen .titel button:hover{color:var(--acc)}
 .ort{width:24px;height:24px;border-radius:7px;background:var(--card);border:1.5px solid var(--line);display:grid;place-items:center;font-size:13px;box-shadow:0 1px 3px rgba(0,0,0,.4)}
 .ort.gross{width:28px;height:28px;font-size:15px;border-color:var(--orange)}
 .ev{font-size:20px;line-height:1;filter:drop-shadow(0 1px 2px rgba(0,0,0,.7))}
@@ -103,7 +109,7 @@ body.sat .leaflet-tile-pane{filter:none}
 .blitz{width:22px;height:22px;border-radius:50%;background:#e8312f;border:2px solid #fff;display:grid;place-items:center;font-size:11px;box-shadow:0 1px 3px rgba(0,0,0,.5)}
 
 /* Hinweis-Zeile */
-.hinweis{position:fixed;z-index:999;left:50%;transform:translateX(-50%);bottom:calc(var(--dockh,78px) + 8px);background:var(--glass);border:1px solid var(--line);color:var(--mut);font-size:.8rem;padding:6px 12px;border-radius:999px;white-space:nowrap;max-width:calc(100% - 20px);overflow:hidden;text-overflow:ellipsis;display:none}
+.hinweis{position:fixed;z-index:999;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 14px);background:var(--glass);border:1px solid var(--line);color:var(--mut);font-size:.8rem;padding:6px 12px;border-radius:999px;white-space:nowrap;max-width:calc(100% - 20px);overflow:hidden;text-overflow:ellipsis;display:none}
 .hinweis.show{display:block}
 
 /* Info-Karte */
@@ -123,7 +129,7 @@ body.sat .leaflet-tile-pane{filter:none}
 .links a,.knopf{display:inline-flex;align-items:center;min-height:40px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--card2);color:var(--txt);text-decoration:none;font-size:.85rem}
 .links a:hover,.knopf:hover{border-color:var(--acc)}
 .klein{font-size:.75rem;color:var(--mut);margin-top:8px}
-@media(max-width:640px){.info{left:8px;right:8px;width:auto;top:auto;bottom:calc(var(--dockh,78px) + 6px);max-height:50dvh}}
+@media(max-width:640px){.info{left:8px;right:8px;width:auto;top:auto;bottom:calc(env(safe-area-inset-bottom) + 8px);max-height:55dvh}}
 
 /* Dialog */
 .dlg{position:fixed;inset:0;z-index:1300;background:rgba(0,0,0,.5);display:none;align-items:center;justify-content:center;padding:14px}
@@ -154,7 +160,7 @@ body.sat .leaflet-tile-pane{filter:none}
 
 <div class="top">
   <a class="zurueck" id="zurueck" href="https://start.kompassapps.de">‹ Kompass</a>
-  <div class="brand"><span class="logo">K</span><div style="min-width:0"><h1>Kompass Karte</h1><small id="stand">Live-Daten werden geladen …</small></div><span class="live" title="Live"></span></div>
+  <div class="brand" id="brand" role="button" tabindex="0" aria-expanded="false" aria-controls="ebenen" title="Ebenen auf- und zuklappen"><span class="logo">K</span><div style="min-width:0"><h1>Kompass Karte</h1><small id="stand">Live-Daten werden geladen …</small></div><span class="live" title="Live"></span><span class="pfeil">▼</span></div>
   <span class="sp"></span>
   <button class="ib" id="ortBtn" aria-label="Ort wählen">📍</button>
   <button class="ib" id="sucheBtn" aria-label="Suchen">🔍</button>
@@ -172,8 +178,7 @@ body.sat .leaflet-tile-pane{filter:none}
 
 <aside class="info" id="info" aria-live="polite"></aside>
 
-<div class="dock">
-  <div class="ebenen" role="group" aria-label="Ebenen">
+<div class="ebenen" id="ebenen" role="group" aria-label="Ebenen"><div class="titel"><span>Ebenen</span><button id="alleAus" type="button">alle aus</button></div>
     <button class="eb" data-l="flug" style="--f:var(--orange)"><span class="k"><i></i>Flugzeuge</span><span class="n" id="n-flug">–</span></button>
     <button class="eb" data-l="schiff" style="--f:var(--blue)"><span class="k"><i></i>Schiffe</span><span class="n" id="n-schiff">–</span></button>
     <button class="eb" data-l="sat" style="--f:var(--lila)"><span class="k"><i></i>Satelliten</span><span class="n" id="n-sat">–</span></button>
@@ -184,7 +189,6 @@ body.sat .leaflet-tile-pane{filter:none}
     <button class="eb" data-l="ereignis" style="--f:#ff5fa2"><span class="k"><i></i>Ereignisse</span><span class="n" id="n-ereignis">–</span></button>
     <button class="eb" data-l="feuer" style="--f:#ff6b35"><span class="k"><i></i>Brände</span><span class="n" id="n-feuer">–</span></button>
   </div>
-</div>
 
 <div class="dlg" id="dlg" role="dialog" aria-modal="true" aria-labelledby="dlgT">
   <div class="box">
@@ -322,6 +326,7 @@ document.querySelectorAll(".eb").forEach(b => b.addEventListener("click", () => 
 let auswahl = null; // {l, id}
 function zeigeInfo(l, id, html, farbe){
   auswahl = {l, id};
+  if(window.listeZu) window.listeZu();
   const i=$("info"); i.style.setProperty("--f", farbe); i.innerHTML = html; i.classList.add("show");
   i.querySelector(".zu").addEventListener("click", schliesseInfo);
 }
@@ -781,6 +786,16 @@ let camMoveT = 0;
 map.on("moveend", () => { if(ebenen.cam){ clearTimeout(camMoveT); camMoveT=setTimeout(ladeCams, 700); } });
 
 
+// Overpass (OpenStreetMap-Abfragen) mit Ersatz-Servern, falls einer überlastet ist
+const OVERPASS = ["https://overpass-api.de/api/interpreter", "https://overpass.private.coffee/api/interpreter", "https://maps.mail.ru/osm/tools/overpass/api/interpreter"];
+async function overpass(q, signal){
+  let letzter;
+  for(const u of OVERPASS){
+    try{ const r = await fetch(u+"?data="+encodeURIComponent(q), {signal}); if(r.ok) return await r.json(); letzter = new Error(r.status); }
+    catch(e){ if(e && e.name==="AbortError") throw e; letzter = e; }
+  }
+  throw letzter || new Error("Overpass");
+}
 // ================= BLITZER (feste Anlagen aus OpenStreetMap) =================
 const blitzDaten = new Map(); let blitzTimer = 0, blitzAbort = null, blitzGeladen = [];
 async function ladeBlitzer(){
@@ -794,9 +809,7 @@ async function ladeBlitzer(){
   $("n-blitz").textContent = "lädt";
   try{
     if(blitzAbort) blitzAbort.abort(); blitzAbort = new AbortController();
-    const r = await fetch("https://overpass-api.de/api/interpreter?data="+encodeURIComponent(q), {signal:blitzAbort.signal});
-    if(!r.ok) throw new Error(r.status);
-    const j = await r.json();
+    const j = await overpass(q, blitzAbort.signal);
     if(!ebenen.blitz) return;
     for(const e of (j.elements||[])){
       if(blitzDaten.has(e.id) || e.lat==null) continue;
@@ -835,20 +848,18 @@ async function ladeOrte(){
   clearTimeout(orteTimer);
   if(!ebenen.orte) return;
   const z = map.getZoom();
-  if(z < 5){ $("n-orte").textContent="zoomen"; zeigeHinweis("Für Flughäfen, Häfen und Kraftwerke näher heranzoomen", 4000); return; }
+  if(z < 6){ $("n-orte").textContent="zoomen"; zeigeHinweis("Für Flughäfen, Häfen und Kraftwerke näher heranzoomen", 4000); return; }
   const stufe = z >= 8 ? 2 : 1; // Stufe 1: nur große Flughäfen, Stufe 2: alles
   const b = map.getBounds().pad(.15);
   if(orteGeladen.some(g => g.stufe>=stufe && g.b.contains(b))){ zaehleOrte(); return; }
   const bbox = [b.getSouth(),b.getWest(),b.getNorth(),b.getEast()].map(x=>x.toFixed(3)).join(",");
   const teile = [`nwr["aeroway"="aerodrome"]["iata"](${bbox});`];
   if(stufe===2) teile.push(`nwr["industrial"="port"](${bbox});`, `nwr["landuse"="port"](${bbox});`, `nwr["power"="plant"]["plant:source"!~"solar|biogas|biomass|waste"](${bbox});`);
-  const q = `[out:json][timeout:30];(${teile.join("")});out center tags;`;
+  const q = `[out:json][timeout:60][maxsize:67108864];(${teile.join("")});out center tags;`;
   $("n-orte").textContent = "lädt";
   try{
     if(orteAbort) orteAbort.abort(); orteAbort = new AbortController();
-    const r = await fetch("https://overpass-api.de/api/interpreter?data="+encodeURIComponent(q), {signal:orteAbort.signal});
-    if(!r.ok) throw new Error(r.status);
-    const j = await r.json();
+    const j = await overpass(q, orteAbort.signal);
     if(!ebenen.orte) return;
     for(const e of (j.elements||[])){
       const key = e.type+e.id; if(orteDaten.has(key)) continue;
@@ -1069,7 +1080,16 @@ $("dlgOk").addEventListener("click", async () => {
 // ---------- Los geht's ----------
 for(const l of Object.keys(gruppe)) setEbene(l, !!ebenen[l]);
 // Höhe der Ebenen-Leiste merken (zwei Reihen am Handy)
-{ const d=document.querySelector(".dock"); const setz=()=>document.documentElement.style.setProperty("--dockh", d.offsetHeight+"px"); setz(); new ResizeObserver(setz).observe(d); }
+// Ebenen-Liste unter „Kompass Karte“ auf- und zuklappen (Zustand bleibt gespeichert)
+{
+  const brand=$("brand"), liste=$("ebenen");
+  const setz = offen => { liste.classList.toggle("offen", offen); brand.classList.toggle("offen", offen); brand.setAttribute("aria-expanded", offen); store.set("liste", offen); };
+  setz(store.get("liste", window.innerWidth > 640));
+  brand.addEventListener("click", e => { e.stopPropagation(); schliesseMenus(); setz(!liste.classList.contains("offen")); });
+  brand.addEventListener("keydown", e => { if(e.key==="Enter"||e.key===" "){ e.preventDefault(); brand.click(); } });
+  $("alleAus").addEventListener("click", () => Object.keys(gruppe).forEach(l => ebenen[l] && setEbene(l, false)));
+  window.listeZu = () => { if(window.innerWidth <= 640) setz(false); };
+}
 
 if("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(()=>{}));
 }
