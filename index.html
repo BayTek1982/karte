@@ -16,13 +16,13 @@
 /* Kompass Dark – Live-Karte. Akzentfarben je Ebene: Flugzeuge Orange, Schiffe Blau, Satelliten Lila, Webcams Grün */
 :root{--bg:#0a0d12;--card:#0f1620;--card2:#0b1118;--line:#1b2532;--txt:#dfe6ef;--mut:#7f8b9c;
  --grn:#1fcf8f;--red:#f0605d;--gold:#f5c542;--blue:#4c9aff;--lila:#b388ff;--orange:#ff9f43;--acc:var(--grn);
- --glass:rgba(10,13,18,.86);--tilef:none;
+ --glass:rgba(10,13,18,.86);--tilef:invert(1) hue-rotate(180deg) brightness(.92) contrast(.88) saturate(.55);
  --mono:"JetBrains Mono",ui-monospace,Consolas,monospace;--sans:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-body.light{--bg:#f4f6f9;--card:#ffffff;--card2:#eef1f5;--line:#d6dce4;--txt:#16202c;--mut:#5d6a7a;--glass:rgba(255,255,255,.9)}
-body[data-theme=mitternacht]{--bg:#070b1a;--card:#0d1530;--card2:#0a1026;--line:#26326b;--glass:rgba(7,11,26,.88);--tilef:hue-rotate(195deg) saturate(1.6) brightness(.9)}
-body[data-theme=grau]{--bg:#1d2025;--card:#282c33;--card2:#22262c;--line:#454b55;--glass:rgba(29,32,37,.9);--tilef:grayscale(1) brightness(1.15)}
-body[data-theme=schwarz]{--bg:#000;--card:#0a0a0a;--card2:#050505;--line:#262626;--glass:rgba(0,0,0,.88);--tilef:grayscale(1) brightness(.75) contrast(1.2)}
-body[data-theme=sepia]{--bg:#f3ead6;--card:#fbf5e6;--card2:#ebdfc4;--line:#d8c8a4;--txt:#3b2f1e;--mut:#7a6a52;--glass:rgba(251,245,230,.92);--tilef:sepia(.7) saturate(1.2)}
+body.light{--bg:#f4f6f9;--card:#ffffff;--card2:#eef1f5;--line:#d6dce4;--txt:#16202c;--mut:#5d6a7a;--glass:rgba(255,255,255,.9);--tilef:saturate(.85)}
+body[data-theme=mitternacht]{--bg:#070b1a;--card:#0d1530;--card2:#0a1026;--line:#26326b;--glass:rgba(7,11,26,.88);--tilef:invert(1) hue-rotate(200deg) brightness(.85) contrast(.9) saturate(.9)}
+body[data-theme=grau]{--bg:#1d2025;--card:#282c33;--card2:#22262c;--line:#454b55;--glass:rgba(29,32,37,.9);--tilef:invert(1) grayscale(1) brightness(.95) contrast(.85)}
+body[data-theme=schwarz]{--bg:#000;--card:#0a0a0a;--card2:#050505;--line:#262626;--glass:rgba(0,0,0,.88);--tilef:invert(1) grayscale(1) brightness(.7) contrast(1.1)}
+body[data-theme=sepia]{--bg:#f3ead6;--card:#fbf5e6;--card2:#ebdfc4;--line:#d8c8a4;--txt:#3b2f1e;--mut:#7a6a52;--glass:rgba(251,245,230,.92);--tilef:sepia(.65) saturate(1.1)}
 *{box-sizing:border-box;margin:0;padding:0;min-width:0}
 html,body{height:100%;overflow:hidden}
 body{font-family:var(--sans);background:var(--bg);color:var(--txt);font-size:15px;line-height:1.45;-webkit-text-size-adjust:100%}
@@ -163,7 +163,7 @@ a{color:var(--acc)}
       <li>Schiffe: offene AIS-Daten von <a href="https://www.digitraffic.fi/en/marine-traffic/" target="_blank" rel="noopener">Digitraffic / Fintraffic</a> (Lizenz CC BY 4.0) – Ostsee, jede Minute</li>
       <li>Satelliten: Bahndaten von <a href="https://celestrak.org" target="_blank" rel="noopener">CelesTrak</a>, Position wird live berechnet</li>
       <li>Webcams: <a href="https://www.windy.com/webcams" target="_blank" rel="noopener">Windy.com</a></li>
-      <li>Karte: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>-Mitwirkende, © <a href="https://carto.com/attributions" target="_blank" rel="noopener">CARTO</a></li>
+      <li>Karte: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>-Mitwirkende</li>
     </ul>
     <p class="klein">Alle Daten sind öffentlich zugänglich. Keine Gewähr – nicht für Navigation oder Sicherheit verwenden.</p>
     <div class="reihe"><button class="knopf" id="dlgZu">Schließen</button><button class="knopf haupt" id="dlgOk">Speichern</button></div>
@@ -195,13 +195,10 @@ L.control.zoom({position:"bottomright"}).addTo(map);
 map.attributionControl.setPrefix(false);
 const canvas = L.canvas({padding:.3});
 let tiles = null;
-function setTiles(hell){
-  const style = hell ? "light_all" : "dark_all";
-  if(tiles && tiles._stil===style) return;
-  if(tiles) map.removeLayer(tiles);
-  tiles = L.tileLayer(`https://{s}.basemaps.cartocdn.com/${style}/{z}/{x}/{y}{r}.png`, {subdomains:"abcd", maxZoom:19,
-    attribution:'© <a href="https://www.openstreetmap.org/copyright">OSM</a> © <a href="https://carto.com/attributions">CARTO</a>'}).addTo(map);
-  tiles._stil = style;
+function setTiles(){
+  if(tiles) return; // eine Karte für alle Farbschemata – die Farbe macht der Filter
+  tiles = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {maxZoom:19,
+    attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(map);
 }
 map.on("moveend", () => store.set("ansicht", {c:[+map.getCenter().lat.toFixed(4), +map.getCenter().lng.toFixed(4)], z:map.getZoom()}));
 
@@ -275,7 +272,9 @@ const kopf = (typ, titel) => `<div class="kopf"><div style="min-width:0"><div cl
 const wert = (label, w, breit) => `<div class="wert${breit?" breit":""}"><b>${esc(w)}</b><span>${esc(label)}</span></div>`;
 
 // ================= FLUGZEUGE =================
+const FLUG_VERMITTLER = ""; // Adresse des eigenen Cloudflare-Workers, z. B. "https://karte-flug.NAME.workers.dev"
 const FLUG_QUELLEN = [
+  ...(FLUG_VERMITTLER ? [{n:"adsb.lol", u:(la,lo,r)=>`${FLUG_VERMITTLER}/v2/point/${la}/${lo}/${r}`}] : []),
   {n:"adsb.lol", u:(la,lo,r)=>`https://api.adsb.lol/v2/point/${la}/${lo}/${r}`},
   {n:"airplanes.live", u:(la,lo,r)=>`https://api.airplanes.live/v2/point/${la}/${lo}/${r}`},
   {n:"adsb.fi", u:(la,lo,r)=>`https://opendata.adsb.fi/api/v2/lat/${la}/lon/${lo}/dist/${r}`}];
