@@ -32,6 +32,21 @@ a{color:var(--acc)}
 
 #map{position:fixed;inset:0;background:var(--bg)}
 .leaflet-tile-pane{filter:var(--tilef)}
+body.sat .leaflet-tile-pane{filter:none}
+/* Webcam-Großansicht */
+.gross{position:fixed;inset:0;z-index:1400;background:rgba(0,0,0,.92);display:none;flex-direction:column;padding:calc(env(safe-area-inset-top) + 10px) 10px calc(env(safe-area-inset-bottom) + 10px)}
+.gross.show{display:flex}
+.gross .gk{display:flex;align-items:center;gap:8px;margin-bottom:8px;color:#fff}
+.gross .gk b{font-family:var(--mono);font-size:.9rem;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gross .tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+.gross .tabs button{min-height:40px;padding:0 12px;border-radius:10px;border:1px solid #333;background:#111;color:#ddd}
+.gross .tabs button.on{background:var(--grn);color:#04130c;border-color:var(--grn);font-weight:700}
+.gross .flaeche{flex:1;min-height:0;display:grid;place-items:center;border-radius:12px;overflow:hidden;background:#000}
+.gross .flaeche img{max-width:100%;max-height:100%;object-fit:contain}
+.gross .flaeche iframe{width:100%;height:100%;border:0}
+.gross .zu2{width:44px;height:44px;border-radius:12px;border:1px solid #333;background:#111;color:#fff;font-size:1.1rem}
+.gross .fuss2{color:#9aa;font-size:.75rem;margin-top:6px}
+.gross .fuss2 a{color:var(--grn)}
 .leaflet-container{font-family:var(--sans);background:var(--bg)}
 .leaflet-control-attribution{background:var(--glass)!important;color:var(--mut)!important;font-size:10px!important}
 .leaflet-control-attribution a{color:var(--mut)!important}
@@ -45,7 +60,7 @@ a{color:var(--acc)}
 .top>*{pointer-events:auto}
 .brand{display:flex;align-items:center;gap:10px;background:var(--glass);border:1px solid var(--line);border-radius:14px;padding:8px 12px;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);min-width:0}
 .brand .logo{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;background:color-mix(in srgb,var(--acc) 18%,transparent);color:var(--acc);font-weight:800;font-family:var(--mono);flex:none}
-.brand h1{font-family:var(--mono);font-size:.82rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap}
+.brand h1{font-family:var(--mono);font-size:.82rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .brand small{display:block;font-family:var(--mono);font-size:.66rem;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .brand .live{width:8px;height:8px;border-radius:50%;background:var(--grn);box-shadow:0 0 0 0 var(--grn);animation:puls 2s infinite;flex:none}
 @keyframes puls{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--grn) 60%,transparent)}70%{box-shadow:0 0 0 8px transparent}100%{box-shadow:0 0 0 0 transparent}}
@@ -128,11 +143,14 @@ a{color:var(--acc)}
   <div class="brand"><span class="logo">K</span><div style="min-width:0"><h1>Kompass Karte</h1><small id="stand">Live-Daten werden geladen …</small></div><span class="live" title="Live"></span></div>
   <span class="sp"></span>
   <button class="ib" id="ortBtn" aria-label="Ort wählen">📍</button>
+  <button class="ib" id="artBtn" aria-label="Kartenansicht wählen">🛰️</button>
   <button class="ib" id="themeBtn" aria-label="Farbschema wählen">🎨</button>
   <button class="ib" id="infoBtn" aria-label="Einstellungen und Quellen">⚙️</button>
 </div>
 <div class="menu" id="ortMenu"></div>
 <div class="menu" id="themeMenu"></div>
+<div class="menu" id="artMenu"></div>
+<div class="gross" id="gross" role="dialog" aria-modal="true" aria-label="Webcam groß"></div>
 
 <div class="hinweis" id="hinweis"></div>
 
@@ -163,7 +181,7 @@ a{color:var(--acc)}
       <li>Schiffe: offene AIS-Daten von <a href="https://www.digitraffic.fi/en/marine-traffic/" target="_blank" rel="noopener">Digitraffic / Fintraffic</a> (Lizenz CC BY 4.0) – Ostsee, jede Minute</li>
       <li>Satelliten: Bahndaten von <a href="https://celestrak.org" target="_blank" rel="noopener">CelesTrak</a>, Position wird live berechnet</li>
       <li>Webcams: <a href="https://www.windy.com/webcams" target="_blank" rel="noopener">Windy.com</a></li>
-      <li>Karte: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>-Mitwirkende</li>
+      <li>Karte: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>-Mitwirkende · Satellitenbilder: © Esri, Maxar, Earthstar Geographics</li>
     </ul>
     <p class="klein">Alle Daten sind öffentlich zugänglich. Keine Gewähr – nicht für Navigation oder Sicherheit verwenden.</p>
     <div class="reihe"><button class="knopf" id="dlgZu">Schließen</button><button class="knopf haupt" id="dlgOk">Speichern</button></div>
@@ -195,10 +213,22 @@ L.control.zoom({position:"bottomright"}).addTo(map);
 map.attributionControl.setPrefix(false);
 const canvas = L.canvas({padding:.3});
 let tiles = null;
+const ARTEN = [{id:"karte",name:"🗺️ Karte"},{id:"satellit",name:"🛰️ Satellit"},{id:"hybrid",name:"🛰️ Satellit mit Namen"}];
+let kartenArt = store.get("art","karte"), namen = null;
 function setTiles(){
-  if(tiles) return; // eine Karte für alle Farbschemata – die Farbe macht der Filter
-  tiles = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {maxZoom:19,
-    attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(map);
+  if(tiles && tiles._art===kartenArt) return;
+  if(tiles) map.removeLayer(tiles); if(namen){ map.removeLayer(namen); namen=null; }
+  if(kartenArt==="karte"){
+    tiles = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {maxZoom:19,
+      attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'});
+  }else{
+    tiles = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", {maxZoom:19, maxNativeZoom:18,
+      attribution:'Bilder © Esri, Maxar, Earthstar Geographics'});
+    if(kartenArt==="hybrid") namen = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}", {maxZoom:19, maxNativeZoom:18}).addTo(map);
+  }
+  tiles._art = kartenArt; tiles.addTo(map); tiles.bringToBack();
+  document.body.classList.toggle("sat", kartenArt!=="karte");
+  $("artMenu").innerHTML = '<div class="mt">Kartenansicht</div>' + ARTEN.map(x=>`<button data-a="${x.id}" class="${x.id===kartenArt?"on":""}">${x.name}</button>`).join("");
 }
 map.on("moveend", () => store.set("ansicht", {c:[+map.getCenter().lat.toFixed(4), +map.getCenter().lng.toFixed(4)], z:map.getZoom()}));
 
@@ -236,9 +266,11 @@ $("ortMenu").addEventListener("click", e => {
   }
   const o = ORTE[+b.dataset.o]; map.setView(o[2], o[3]);
 });
-function schliesseMenus(){ $("ortMenu").classList.remove("show"); $("themeMenu").classList.remove("show"); }
-$("ortBtn").addEventListener("click", e => { e.stopPropagation(); $("themeMenu").classList.remove("show"); $("ortMenu").classList.toggle("show"); });
-$("themeBtn").addEventListener("click", e => { e.stopPropagation(); $("ortMenu").classList.remove("show"); $("themeMenu").classList.toggle("show"); });
+function schliesseMenus(){ ["ortMenu","themeMenu","artMenu"].forEach(m=>$(m).classList.remove("show")); }
+$("artBtn").addEventListener("click", e => { e.stopPropagation(); const zu=!$("artMenu").classList.contains("show"); schliesseMenus(); if(zu) $("artMenu").classList.add("show"); });
+$("artMenu").addEventListener("click", e => { const b=e.target.closest("[data-a]"); if(!b) return; kartenArt=b.dataset.a; store.set("art",kartenArt); setTiles(); schliesseMenus(); });
+$("ortBtn").addEventListener("click", e => { e.stopPropagation(); const zu=!$("ortMenu").classList.contains("show"); schliesseMenus(); if(zu) $("ortMenu").classList.add("show"); });
+$("themeBtn").addEventListener("click", e => { e.stopPropagation(); const zu=!$("themeMenu").classList.contains("show"); schliesseMenus(); if(zu) $("themeMenu").classList.add("show"); });
 document.addEventListener("click", e => { if(!e.target.closest(".menu,.ib")) schliesseMenus(); });
 
 // ---------- Hinweis & Stand ----------
@@ -267,7 +299,7 @@ function zeigeInfo(l, id, html, farbe){
 }
 function schliesseInfo(){ const alt=auswahl; auswahl=null; $("info").classList.remove("show"); if(alt&&alt.l==="flug") markiereFlug(alt.id,false); if(alt&&alt.l==="sat") bahn.clearLayers(); }
 map.on("click", schliesseInfo);
-document.addEventListener("keydown", e => { if(e.key==="Escape"){ schliesseInfo(); schliesseMenus(); $("dlg").classList.remove("show"); } });
+document.addEventListener("keydown", e => { if(e.key==="Escape"){ $("gross").classList.remove("show"); $("gross").innerHTML=""; schliesseInfo(); schliesseMenus(); $("dlg").classList.remove("show"); } });
 const kopf = (typ, titel) => `<div class="kopf"><div style="min-width:0"><div class="typ">${esc(typ)}</div><h2>${esc(titel)}</h2></div><button class="zu" aria-label="Schließen">✕</button></div>`;
 const wert = (label, w, breit) => `<div class="wert${breit?" breit":""}"><b>${esc(w)}</b><span>${esc(label)}</span></div>`;
 
@@ -634,17 +666,36 @@ async function waehleCam(id){
     const seite = (w.urls && (w.urls.detail || w.urls.provider)) || `https://www.windy.com/webcams/${id}`;
     const zeitraffer = w.player && (w.player.day || w.player.live || w.player.lifetime);
     const zr = typeof zeitraffer==="string" ? zeitraffer : (zeitraffer && zeitraffer.embed) || "";
-    zeigeInfo("cam", id, kopf("Webcam", w.title || "Webcam") + (bild ? `<a href="${esc(seite)}" target="_blank" rel="noopener"><img src="${esc(bild)}" alt="Aktuelles Bild der Webcam"></a>` : "") + `<div class="werte">
+    zeigeInfo("cam", id, kopf("Webcam", w.title || "Webcam") + (bild ? `<img src="${esc(bild)}" alt="Aktuelles Bild der Webcam" data-gross="bild" style="cursor:zoom-in">` : "") + `<div class="werte">
       ${wert("Ort", ort||"–", true)}${wert("Letztes Bild", w.lastUpdatedOn ? new Date(w.lastUpdatedOn).toLocaleString("de-DE",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}) : "–", true)}
     </div>
-    <div class="links"><a href="${esc(seite)}" target="_blank" rel="noopener">Bei Windy ansehen</a>${zr?`<a href="${esc(zr)}" target="_blank" rel="noopener">Zeitraffer</a>`:""}</div>
+    <div class="links"><button class="knopf" data-gross="bild">🔍 Groß ansehen</button>${zr?`<button class="knopf" data-gross="zeitraffer">▶ Zeitraffer</button>`:""}<a href="${esc(seite)}" target="_blank" rel="noopener">Bei Windy</a></div>
     <p class="klein">Webcams von <a href="https://www.windy.com/" target="_blank" rel="noopener">windy.com</a> · Gratis-Version zeigt kleine Bilder.</p>`, "var(--grn)");
   };
   zeig(w);
+  $("info").onclick = e => { const g=e.target.closest("[data-gross]"); if(g && auswahl && auswahl.l==="cam") zeigeGross(camDaten.get(auswahl.id), g.dataset.gross); };
   try{ // frisches Bild holen
     const r = await windyAbruf("/"+encodeURIComponent(id), "include=images,location,urls,player&lang=de");
     if(r.ok){ const neu = await r.json(); if(auswahl && auswahl.id===id){ camDaten.set(id, neu); zeig(neu); } }
   }catch(e){}
+}
+function playerUrl(w, art){ const p=w&&w.player; if(!p) return ""; const x=p[art]; return typeof x==="string" ? x : (x&&x.embed)||""; }
+function zeigeGross(w, modus){
+  if(!w) return;
+  const id = String(w.webcamId);
+  const bild = w.images && w.images.current ? (w.images.current.preview || w.images.current.thumbnail) : "";
+  const seite = (w.urls && (w.urls.detail || w.urls.provider)) || `https://www.windy.com/webcams/${id}`;
+  const tabs = [["bild","📷 Bild"],["live","🔴 Live"],["day","▶ Heute"],["month","📅 Monat"]].filter(([k]) => k==="bild" || playerUrl(w,k));
+  if(modus==="zeitraffer") modus = playerUrl(w,"day") ? "day" : (tabs[1]||["bild"])[0];
+  const flaeche = modus==="bild" ? (bild ? `<img src="${esc(bild)}" alt="Webcam-Bild">` : "") : `<iframe src="${esc(playerUrl(w,modus))}" allow="autoplay; fullscreen" allowfullscreen loading="lazy" title="Webcam-Zeitraffer"></iframe>`;
+  const g = $("gross");
+  g.innerHTML = `<div class="gk"><b>${esc(w.title||"Webcam")}</b><button class="zu2" aria-label="Schließen">✕</button></div>
+    <div class="tabs">${tabs.map(([k,n])=>`<button data-m="${k}" class="${k===modus?"on":""}">${n}</button>`).join("")}</div>
+    <div class="flaeche">${flaeche}</div>
+    <div class="fuss2">Webcam von <a href="${esc(seite)}" target="_blank" rel="noopener">windy.com</a> · Gratis-Version: kleines Bild, Zeitraffer in voller Größe</div>`;
+  g.classList.add("show");
+  g.querySelector(".zu2").onclick = () => { g.classList.remove("show"); g.innerHTML=""; };
+  g.querySelectorAll("[data-m]").forEach(b => b.onclick = () => zeigeGross(w, b.dataset.m));
 }
 let camMoveT = 0;
 map.on("moveend", () => { if(ebenen.cam){ clearTimeout(camMoveT); camMoveT=setTimeout(ladeCams, 700); } });
