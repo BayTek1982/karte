@@ -1,7 +1,9 @@
 name: Schiffe sammeln
+# Nur für später: aisstream.io vergibt zurzeit keine neuen Schlüssel.
+# Wenn es wieder geht: Geheimnis AISSTREAM_KEY anlegen und die zwei Zeilen unter "schedule" wieder einschalten.
 on:
-  schedule:
-    - cron: "*/15 * * * *"
+  # schedule:
+  #   - cron: "*/15 * * * *"
   workflow_dispatch:
 permissions:
   contents: write

@@ -160,7 +160,7 @@ a{color:var(--acc)}
     <h4>Datenquellen</h4>
     <ul>
       <li>Flugzeuge: <a href="https://adsb.lol" target="_blank" rel="noopener">adsb.lol</a>, Ersatz <a href="https://airplanes.live" target="_blank" rel="noopener">airplanes.live</a> und <a href="https://adsb.fi" target="_blank" rel="noopener">adsb.fi</a> – alle 10 Sekunden</li>
-      <li>Schiffe: <a href="https://aisstream.io" target="_blank" rel="noopener">aisstream.io</a> – alle 15 Minuten gesammelt</li>
+      <li>Schiffe: offene AIS-Daten von <a href="https://www.digitraffic.fi/en/marine-traffic/" target="_blank" rel="noopener">Digitraffic / Fintraffic</a> (Lizenz CC BY 4.0) – Ostsee, jede Minute</li>
       <li>Satelliten: Bahndaten von <a href="https://celestrak.org" target="_blank" rel="noopener">CelesTrak</a>, Position wird live berechnet</li>
       <li>Webcams: <a href="https://www.windy.com/webcams" target="_blank" rel="noopener">Windy.com</a></li>
       <li>Karte: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>-Mitwirkende, © <a href="https://carto.com/attributions" target="_blank" rel="noopener">CARTO</a></li>
@@ -501,46 +501,88 @@ function schiffIcon(s){
   const form = faehrt ? "M8 1 L13 14 L8 11.5 L3 14 Z" : "M8 3 a5 5 0 1 0 .01 0 Z";
   return L.divIcon({className:"sh", iconSize:[16,16], iconAnchor:[8,8], html:`<svg viewBox="0 0 16 16" style="transform:rotate(${faehrt?kurs:0}deg)"><path d="${form}" fill="${c}" stroke="#000" stroke-width=".8"/></svg>`});
 }
+// Quelle 1: offene Daten von Digitraffic (Finnland) – kostenlos, ohne Schlüssel, Ostsee
+// Quelle 2: data/schiffe.json (falls später ein Schiffs-Schlüssel für aisstream.io eingerichtet wird)
+const OSTSEE = L.latLngBounds([53.3, 9.0], [66.5, 31.5]);
+const DT = "https://meri.digitraffic.fi/api/ais/v1";
+const schiffStamm = new Map(); // MMSI -> Stammdaten (Name, Typ, Ziel)
+let schiffQuelle = "", schiffStand = null;
+async function holeJSON(url, ms=12000){
+  const ctl = new AbortController(); const to = setTimeout(()=>ctl.abort(), ms);
+  try{ const r = await fetch(url, {signal:ctl.signal}); if(!r.ok) throw new Error(r.status); return await r.json(); }
+  finally{ clearTimeout(to); }
+}
 async function ladeSchiffe(){
   clearTimeout(schiffTimer);
   if(!ebenen.schiff) return;
+  const liste = new Map(); schiffQuelle = "";
+  // eigene Datei (aisstream), falls vorhanden
   try{
-    const r = await fetch("data/schiffe.json", {cache:"no-cache"});
-    if(!r.ok) throw 0;
-    schiffDaten = await r.json();
-  }catch(e){ schiffDaten = null; }
+    const j = await holeJSON("data/schiffe.json", 8000);
+    for(const s of (j.schiffe||[])) liste.set(s.m, s);
+    if(liste.size){ schiffQuelle = "aisstream.io"; schiffStand = j.stand; }
+  }catch(e){}
+  // Digitraffic nur, wenn die Ostsee im Bild ist (spart Daten am Handy)
+  const b = map.getBounds();
+  let ausserhalb = false;
+  if(map.getZoom() >= 4 && b.intersects(OSTSEE)){
+    const c = map.getCenter();
+    const km = Math.min(1200, Math.max(30, Math.round(c.distanceTo(b.getNorthEast())/1000)));
+    try{
+      const j = await holeJSON(`${DT}/locations?latitude=${c.lat.toFixed(3)}&longitude=${c.lng.toFixed(3)}&radius=${km}&from=${Date.now()-30*60000}`);
+      for(const f of (j.features||[])){
+        const p = f.properties||{}, g = f.geometry&&f.geometry.coordinates; if(!g) continue;
+        const m = String(f.mmsi||p.mmsi); const st = schiffStamm.get(m)||{};
+        liste.set(m, {m, la:g[1], lo:g[0], c:p.cog!=null&&p.cog<360?p.cog:null, s:p.sog!=null&&p.sog<102.3?p.sog:null,
+          h:p.heading!=null&&p.heading<360?p.heading:null, t:new Date(p.timestampExternal||Date.now()).toISOString(), n:st.n, ty:st.ty, d:st.d, l:st.l, dt:1});
+      }
+      schiffQuelle = schiffQuelle ? schiffQuelle+" + Digitraffic" : "Digitraffic"; schiffStand = new Date().toISOString();
+    }catch(e){ if(!liste.size){ $("n-schiff").textContent="Fehler"; } }
+  }else ausserhalb = true;
   if(!ebenen.schiff) return;
-  if(!schiffDaten || !schiffDaten.schiffe || !schiffDaten.schiffe.length){
-    $("n-schiff").textContent = "bald";
-    if(!$("hinweis").classList.contains("show")) zeigeHinweis("Schiffe erscheinen, sobald der Schiffs-Schlüssel eingerichtet ist", 6000);
-  }else{
-    const gesehen = new Set();
-    for(const s of schiffDaten.schiffe){
-      gesehen.add(s.m);
-      let m = schiffMarker.get(s.m);
-      if(!m){ m = L.marker([s.la,s.lo], {icon:schiffIcon(s), keyboard:false}).addTo(gruppe.schiff); m.on("click", ev => { L.DomEvent.stopPropagation(ev); waehleSchiff(s.m); }); schiffMarker.set(s.m, m); }
-      else { m.setLatLng([s.la,s.lo]); m.setIcon(schiffIcon(s)); }
-      m._s = s;
-    }
-    for(const [k,m] of schiffMarker) if(!gesehen.has(k)){ gruppe.schiff.removeLayer(m); schiffMarker.delete(k); }
-    $("n-schiff").textContent = fmt(schiffMarker.size);
-    if(auswahl && auswahl.l==="schiff") waehleSchiff(auswahl.id);
+  schiffDaten = {stand:schiffStand, schiffe:[...liste.values()]};
+  if(!liste.size){
+    $("n-schiff").textContent = ausserhalb ? "Ostsee" : ($("n-schiff").textContent==="Fehler" ? "Fehler" : "0");
+    if(ausserhalb && !$("hinweis").classList.contains("show")) zeigeHinweis("Schiffe gibt es kostenlos für die Ostsee – über 📍 hinspringen", 6000);
   }
+  const gesehen = new Set();
+  for(const s of schiffDaten.schiffe){
+    gesehen.add(s.m);
+    let m = schiffMarker.get(s.m);
+    if(!m){ m = L.marker([s.la,s.lo], {icon:schiffIcon(s), keyboard:false}).addTo(gruppe.schiff); m.on("click", ev => { L.DomEvent.stopPropagation(ev); waehleSchiff(s.m); }); schiffMarker.set(s.m, m); }
+    else { m.setLatLng([s.la,s.lo]); if(!m._s || m._s.ty!==s.ty || Math.abs((m._s.c||0)-(s.c||0))>5) m.setIcon(schiffIcon(s)); }
+    m._s = s;
+  }
+  for(const [k,m] of schiffMarker) if(!gesehen.has(k)){ gruppe.schiff.removeLayer(m); schiffMarker.delete(k); }
+  if(liste.size) $("n-schiff").textContent = fmt(schiffMarker.size);
+  if(auswahl && auswahl.l==="schiff" && schiffMarker.has(auswahl.id)) zeigeSchiff(auswahl.id);
   schiffTimer = setTimeout(ladeSchiffe, 60000);
 }
+let schiffMoveT = 0;
+map.on("moveend", () => { if(ebenen.schiff){ clearTimeout(schiffMoveT); schiffMoveT=setTimeout(ladeSchiffe, 900); } });
 function vorMin(iso){ const m = Math.round((Date.now()-new Date(iso))/60000); return isNaN(m) ? "–" : m<1 ? "gerade eben" : m<60 ? `vor ${m} Min` : `vor ${Math.round(m/60)} Std`; }
-function waehleSchiff(mmsi){
+async function waehleSchiff(mmsi){
+  zeigeSchiff(mmsi);
+  const m = schiffMarker.get(mmsi); if(!m || !m._s.dt || schiffStamm.has(mmsi)) return;
+  try{ // Stammdaten (Name, Typ, Ziel) bei Digitraffic nachladen
+    const v = await holeJSON(`${DT}/vessels/${encodeURIComponent(mmsi)}`, 8000);
+    const st = {n:(v.name||"").trim(), ty:v.shipType, d:(v.destination||"").trim()};
+    schiffStamm.set(mmsi, st);
+    Object.assign(m._s, st); m.setIcon(schiffIcon(m._s));
+    if(auswahl && auswahl.l==="schiff" && auswahl.id===mmsi) zeigeSchiff(mmsi);
+  }catch(e){}
+}
+function zeigeSchiff(mmsi){
   const m = schiffMarker.get(mmsi); if(!m) return; const s = m._s;
   const [art] = SCHIFF_ART(s.ty||0);
-  const laenge = s.l ? fmt(s.l)+" m" : "–";
-  zeigeInfo("schiff", mmsi, kopf("Schiff · "+art, s.n || "MMSI "+s.m) + `<div class="werte">
+  zeigeInfo("schiff", mmsi, kopf("Schiff" + (s.ty ? " · "+art : ""), s.n || "MMSI "+s.m) + `<div class="werte">
     ${wert("Tempo", s.s!=null ? fmt(s.s*1.852,1)+" km/h" : "–")}${wert("Kurs", s.c!=null ? fmt(s.c)+"°" : "–")}
     ${wert("Ziel", s.d||"–", true)}
-    ${wert("Länge", laenge)}${wert("MMSI", s.m)}
+    ${wert("Länge", s.l ? fmt(s.l)+" m" : "–")}${wert("MMSI", s.m)}
     ${wert("Letzte Meldung", vorMin(s.t), true)}
   </div>
   <div class="links"><a href="https://www.vesselfinder.com/de/vessels/details/${encodeURIComponent(s.m)}" target="_blank" rel="noopener">Schiff ansehen</a></div>
-  <p class="klein">Quelle: aisstream.io · Daten werden alle 15 Minuten gesammelt, Stand ${schiffDaten ? esc(vorMin(schiffDaten.stand)) : "–"}.</p>`, "var(--blue)");
+  <p class="klein">Quelle: ${s.dt ? 'Digitraffic (Fintraffic), offene Daten' : 'aisstream.io'} · Farbe zeigt die Schiffsart, grau = noch unbekannt.</p>`, "var(--blue)");
 }
 
 // ================= WEBCAMS =================
