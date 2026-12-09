@@ -125,6 +125,8 @@ body.sat .leaflet-tile-pane{filter:none}
 .wert span{font-size:.7rem;color:var(--mut)}
 .wert.breit{grid-column:1/-1}
 .info img{width:100%;border-radius:10px;display:block;margin-bottom:10px;background:var(--card2);min-height:120px}
+.info .foto img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:10px;display:block;margin-bottom:10px;min-height:0}
+.fotoplatz{aspect-ratio:16/9;border-radius:10px;background:var(--card2);border:1px dashed var(--line);display:grid;place-items:center;color:var(--mut);font-size:.8rem;margin-bottom:10px}
 .links{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
 .links a,.knopf{display:inline-flex;align-items:center;min-height:40px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--card2);color:var(--txt);text-decoration:none;font-size:.85rem}
 .links a:hover,.knopf:hover{border-color:var(--acc)}
@@ -206,6 +208,7 @@ body.sat .leaflet-tile-pane{filter:none}
       <li>Schiffe: offene AIS-Daten von <a href="https://www.digitraffic.fi/en/marine-traffic/" target="_blank" rel="noopener">Digitraffic / Fintraffic</a> (Lizenz CC BY 4.0) – Ostsee, jede Minute</li>
       <li>Satelliten: Bahndaten von <a href="https://celestrak.org" target="_blank" rel="noopener">CelesTrak</a>, Position wird live berechnet</li>
       <li>Webcams: <a href="https://www.windy.com/webcams" target="_blank" rel="noopener">Windy.com</a></li>
+      <li>Flugzeug-Fotos: <a href="https://www.planespotters.net" target="_blank" rel="noopener">planespotters.net</a> (mit Namen der Fotografen)</li>
       <li>Alle Flugzeuge der Welt (herausgezoomt): <a href="https://opensky-network.org" target="_blank" rel="noopener">The OpenSky Network</a></li>
       <li>Orte (Flughäfen, Häfen, Kraftwerke): <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a></li>
       <li>Regenradar: <a href="https://www.rainviewer.com" target="_blank" rel="noopener">Weather data by RainViewer</a></li>
@@ -453,7 +456,8 @@ function zeichneWelt(){
 }
 function zeigeWeltFlug(st){
   const name = (st[1]||"").trim() || st[0].toUpperCase();
-  zeigeInfo("flugwelt", st[0], kopf("Flugzeug", name) + `<div class="werte">
+  const foto = fotoCache.has(st[0]) && fotoCache.get(st[0])===undefined ? `<div class="fotoplatz">Foto wird gesucht …</div>` : fotoHtml(st[0], () => zeigeWeltFlug(st));
+  zeigeInfo("flugwelt", st[0], kopf("Flugzeug", name) + foto + `<div class="werte">
     ${wert("Höhe", st[8] ? "am Boden" : (st[7]!=null ? fmt(st[7])+" m" : "–"))}${wert("Tempo", st[9]!=null ? fmt(st[9]*3.6)+" km/h" : "–")}
     ${wert("Kurs", st[10]!=null ? fmt(st[10])+"°" : "–")}${wert("Herkunftsland", st[2]||"–")}
     ${wert("Transponder", "#"+st[0].toUpperCase(), true)}
@@ -475,6 +479,20 @@ function bewegeFlieger(){
     f.m.setLatLng([la,lo]);
   }
 }
+// Flugzeug-Fotos von planespotters.net (mit Fotografen-Nennung, wie dort verlangt)
+const fotoCache = new Map(); // hex -> {src, link, von} | null (kein Foto) ; fehlt = noch nicht geladen
+function fotoHtml(hex, neuZeichnen){
+  const f = fotoCache.get(hex);
+  if(f === null) return "";
+  if(f) return `<a href="${esc(f.link)}" target="_blank" rel="noopener" class="foto"><img src="${esc(f.src)}" alt="Foto des Flugzeugs" loading="lazy"></a><p class="klein" style="margin:-4px 0 10px">Foto: ${esc(f.von)} · <a href="${esc(f.link)}" target="_blank" rel="noopener">planespotters.net</a></p>`;
+  fotoCache.set(hex, undefined);
+  fetch(`https://api.planespotters.net/pub/photos/hex/${encodeURIComponent(hex)}`).then(r=>r.ok?r.json():null).then(j => {
+    const p = j && j.photos && j.photos[0];
+    fotoCache.set(hex, p ? {src:(p.thumbnail_large||p.thumbnail).src, link:p.link, von:p.photographer||"unbekannt"} : null);
+    if(auswahl && auswahl.id===hex) neuZeichnen();
+  }).catch(() => { fotoCache.set(hex, null); });
+  return `<div class="fotoplatz">Foto wird gesucht …</div>`;
+}
 function markiereFlug(hex, an){ const f=flieger.get(hex); if(f) f.m.setIcon(flugIcon(f.d, an)); }
 function waehleFlug(hex, nurAktualisieren){
   const f = flieger.get(hex); if(!f) return;
@@ -484,7 +502,8 @@ function waehleFlug(hex, nurAktualisieren){
   const hoehe = boden ? "am Boden" : (d.alt_baro!=null ? fmt(d.alt_baro*0.3048)+" m" : "–");
   const notfall = d.emergency && d.emergency!=="none" ? `<p class="klein" style="color:var(--red);font-weight:700">⚠ Notfall gemeldet: ${esc(d.emergency)}</p>` : "";
   const name = (d.flight||"").trim() || d.r || d.hex.toUpperCase();
-  zeigeInfo("flug", hex, kopf("Flugzeug", name) + notfall + `<div class="werte">
+  const foto = fotoCache.has(hex) && fotoCache.get(hex)===undefined ? `<div class="fotoplatz">Foto wird gesucht …</div>` : fotoHtml(hex, () => waehleFlug(hex, true));
+  zeigeInfo("flug", hex, kopf("Flugzeug", name) + foto + notfall + `<div class="werte">
     ${wert("Höhe", hoehe)}${wert("Tempo", d.gs!=null ? fmt(d.gs*1.852)+" km/h" : "–")}
     ${wert("Kurs", d.track!=null ? fmt(d.track)+"°" : "–")}${wert("Steigen/Sinken", d.baro_rate!=null ? fmt(d.baro_rate*0.00508,1)+" m/s" : "–")}
     ${wert("Kennzeichen", d.r||"–")}${wert("Typ", d.t||"–")}
