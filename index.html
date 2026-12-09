@@ -63,6 +63,20 @@ body.sat .leaflet-tile-pane{filter:none}
 .brand h1{font-family:var(--mono);font-size:.82rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .brand small{display:block;font-family:var(--mono);font-size:.66rem;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @media(max-width:440px){.brand>div{display:none}.brand{padding:8px}}
+@media(max-width:480px){.top{gap:5px;padding-left:8px;padding-right:8px}.ib{width:40px;height:40px;border-radius:11px}}
+.ebenen .gt{font-family:var(--mono);font-size:.62rem;color:var(--mut);letter-spacing:.1em;text-transform:uppercase;padding:8px 8px 2px}
+.preis{font-family:var(--mono);font-weight:800;font-size:11px;color:#06120c;border-radius:6px;padding:2px 4px;text-align:center;border:1px solid rgba(0,0,0,.45);box-shadow:0 1px 3px rgba(0,0,0,.4);white-space:nowrap}
+.preis sup{font-size:8px}
+.rw{font-family:var(--mono);font-weight:800;font-size:12px;color:#fff;background:rgba(10,13,18,.78);border:1.5px solid;border-radius:8px;padding:1px 5px;text-align:center;white-space:nowrap}
+.rw small{font-weight:500;font-size:10px;opacity:.85}
+.messbar{position:fixed;z-index:1150;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 14px);display:none;align-items:center;gap:8px;background:var(--card);border:1px solid var(--gold);border-radius:14px;padding:6px 6px 6px 14px;box-shadow:0 8px 30px rgba(0,0,0,.4);max-width:calc(100% - 20px)}
+.messbar.show{display:flex}
+.messbar b{font-family:var(--mono);font-size:.9rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.favneu{display:flex;gap:6px;padding:6px}
+.favneu input{flex:1;font:16px var(--sans);padding:8px 10px;border-radius:9px;border:1px solid var(--line);background:var(--card2);color:var(--txt);min-width:0}
+.menu button .x{margin-left:auto;color:var(--mut);padding:4px 8px;border-radius:6px}
+.menu button .x:hover{color:var(--red)}
+.dlg select{width:100%;font:16px var(--sans);padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card2);color:var(--txt)}
 .brand .live{width:8px;height:8px;border-radius:50%;background:var(--grn);box-shadow:0 0 0 0 var(--grn);animation:puls 2s infinite;flex:none}
 @keyframes puls{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--grn) 60%,transparent)}70%{box-shadow:0 0 0 8px transparent}100%{box-shadow:0 0 0 0 transparent}}
 .sp{flex:1}
@@ -167,12 +181,15 @@ body.sat .leaflet-tile-pane{filter:none}
   <button class="ib" id="ortBtn" aria-label="Ort wählen">📍</button>
   <button class="ib" id="sucheBtn" aria-label="Suchen">🔍</button>
   <button class="ib" id="artBtn" aria-label="Kartenansicht wählen">🛰️</button>
+  <button class="ib" id="werkBtn" aria-label="Werkzeuge">🧰</button>
   <button class="ib" id="themeBtn" aria-label="Farbschema wählen">🎨</button>
   <button class="ib" id="infoBtn" aria-label="Einstellungen und Quellen">⚙️</button>
 </div>
 <div class="menu" id="ortMenu"></div>
 <div class="menu" id="themeMenu"></div>
 <div class="menu" id="artMenu"></div>
+<div class="menu" id="werkMenu"></div>
+<div class="messbar" id="messbar"><b id="messText"></b><button class="knopf" id="messZurueck">↩ Zurück</button><button class="knopf haupt" id="messFertig">Fertig</button></div>
 <div class="suche" id="suche" role="search"><input id="sucheFeld" type="search" placeholder="Ort, Flugnummer (z. B. LH123) oder Schiff" autocomplete="off" enterkeyhint="search"><div class="treffer" id="treffer"></div></div>
 <div class="gross" id="gross" role="dialog" aria-modal="true" aria-label="Webcam groß"></div>
 
@@ -181,15 +198,30 @@ body.sat .leaflet-tile-pane{filter:none}
 <aside class="info" id="info" aria-live="polite"></aside>
 
 <div class="ebenen" id="ebenen" role="group" aria-label="Ebenen"><div class="titel"><span>Ebenen</span><button id="alleAus" type="button">alle aus</button></div>
+    <div class="gt">Live</div>
     <button class="eb" data-l="flug" style="--f:var(--orange)"><span class="k"><i></i>Flugzeuge</span><span class="n" id="n-flug">–</span></button>
+    <button class="eb" data-l="mil" style="--f:#a4c639"><span class="k"><i></i>Militär</span><span class="n" id="n-mil">–</span></button>
     <button class="eb" data-l="schiff" style="--f:var(--blue)"><span class="k"><i></i>Schiffe</span><span class="n" id="n-schiff">–</span></button>
     <button class="eb" data-l="sat" style="--f:var(--lila)"><span class="k"><i></i>Satelliten</span><span class="n" id="n-sat">–</span></button>
     <button class="eb" data-l="cam" style="--f:var(--grn)"><span class="k"><i></i>Webcams</span><span class="n" id="n-cam">–</span></button>
+    <div class="gt">Verkehr</div>
+    <button class="eb" data-l="verkehr" style="--f:var(--gold)"><span class="k"><i></i>Stau &amp; Baustellen</span><span class="n" id="n-verkehr">–</span></button>
+    <button class="eb" data-l="tanken" style="--f:var(--grn)"><span class="k"><i></i>Spritpreise</span><span class="n" id="n-tanken">–</span></button>
+    <button class="eb" data-l="laden" style="--f:var(--grn)"><span class="k"><i></i>Ladesäulen</span><span class="n" id="n-laden">–</span></button>
     <button class="eb" data-l="blitz" style="--f:var(--red)"><span class="k"><i></i>Blitzer</span><span class="n" id="n-blitz">–</span></button>
     <button class="eb" data-l="orte" style="--f:var(--gold)"><span class="k" title="Flughäfen, Häfen und Kraftwerke"><i></i>Flughäfen &amp; Co.</span><span class="n" id="n-orte">–</span></button>
+    <div class="gt">Wetter &amp; Natur</div>
     <button class="eb" data-l="regen" style="--f:#4cd6ff"><span class="k"><i></i>Regen</span><span class="n" id="n-regen">–</span></button>
+    <button class="eb" data-l="warn" style="--f:var(--gold)"><span class="k"><i></i>Unwetter</span><span class="n" id="n-warn">–</span></button>
+    <button class="eb" data-l="wetter" style="--f:#4cb8ff"><span class="k"><i></i>Temperatur &amp; Wind</span><span class="n" id="n-wetter">–</span></button>
+    <button class="eb" data-l="luft" style="--f:#50ccaa"><span class="k"><i></i>Luftqualität</span><span class="n" id="n-luft">–</span></button>
+    <button class="eb" data-l="pegel" style="--f:var(--blue)"><span class="k"><i></i>Pegelstände</span><span class="n" id="n-pegel">–</span></button>
     <button class="eb" data-l="ereignis" style="--f:#ff5fa2"><span class="k"><i></i>Ereignisse</span><span class="n" id="n-ereignis">–</span></button>
     <button class="eb" data-l="feuer" style="--f:#ff6b35"><span class="k"><i></i>Brände</span><span class="n" id="n-feuer">–</span></button>
+    <div class="gt">Himmel</div>
+    <button class="eb" data-l="nacht" style="--f:#8a96a8"><span class="k"><i></i>Tag &amp; Nacht</span><span class="n" id="n-nacht">–</span></button>
+    <button class="eb" data-l="aurora" style="--f:#3dff8f"><span class="k"><i></i>Polarlicht</span><span class="n" id="n-aurora">–</span></button>
+    <button class="eb" data-l="start" style="--f:#ff5fa2"><span class="k"><i></i>Raketenstarts</span><span class="n" id="n-start">–</span></button>
   </div>
 
 <div class="dlg" id="dlg" role="dialog" aria-modal="true" aria-labelledby="dlgT">
@@ -197,6 +229,13 @@ body.sat .leaflet-tile-pane{filter:none}
     <h3 id="dlgT">Einstellungen &amp; Quellen</h3>
     <h4>Satelliten</h4>
     <p><label style="display:flex;gap:10px;align-items:center;color:var(--txt);margin:0"><input type="checkbox" id="starlink" style="width:22px;height:22px"> Starlink zusätzlich zeigen (über 9.000 Satelliten, braucht mehr Rechenleistung)</label></p>
+    <h4>Spritpreise (Tankerkönig)</h4>
+    <p>Derselbe kostenlose Schlüssel wie in deiner Tanken-App. Er wird nur auf diesem Gerät gespeichert.</p>
+    <label for="tkKey">Tankerkönig-Schlüssel</label>
+    <input id="tkKey" autocomplete="off" spellcheck="false" placeholder="Schlüssel hier einfügen">
+    <label for="spritWahl">Sorte für die Preisschilder</label>
+    <select id="spritWahl"><option value="diesel">Diesel</option><option value="e5">Super E5</option><option value="e10">Super E10</option></select>
+    <p class="klein">Schlüssel holen: <a href="https://creativecommons.tankerkoenig.de" target="_blank" rel="noopener">creativecommons.tankerkoenig.de</a></p>
     <h4>Webcams (Windy)</h4>
     <p>Für Webcams brauchst du einen kostenlosen Schlüssel von Windy. Er wird nur auf diesem Gerät gespeichert.</p>
     <label for="windyKey">Windy-Schlüssel</label>
@@ -215,6 +254,9 @@ body.sat .leaflet-tile-pane{filter:none}
       <li>Erdbeben: <a href="https://earthquake.usgs.gov" target="_blank" rel="noopener">USGS</a> · Vulkane und Stürme: <a href="https://eonet.gsfc.nasa.gov" target="_blank" rel="noopener">NASA EONET</a></li>
       <li>Brände: <a href="https://firms.modaps.eosdis.nasa.gov" target="_blank" rel="noopener">NASA FIRMS</a> (letzte 24 Stunden)</li>
       <li>Ortssuche: <a href="https://nominatim.openstreetmap.org" target="_blank" rel="noopener">Nominatim / OpenStreetMap</a></li>
+      <li>Stau, Baustellen, Sperrungen: <a href="https://www.autobahn.de" target="_blank" rel="noopener">Die Autobahn GmbH des Bundes</a> · Spritpreise: <a href="https://creativecommons.tankerkoenig.de" target="_blank" rel="noopener">Tankerkönig</a> (CC BY 4.0) · Ladesäulen: OpenStreetMap</li>
+      <li>Unwetterwarnungen: <a href="https://www.dwd.de" target="_blank" rel="noopener">Deutscher Wetterdienst</a> · Pegel: <a href="https://www.pegelonline.wsv.de" target="_blank" rel="noopener">PEGELONLINE</a> · Temperatur, Wind, Luftqualität: <a href="https://open-meteo.com" target="_blank" rel="noopener">Open-Meteo</a></li>
+      <li>Polarlicht: <a href="https://www.swpc.noaa.gov" target="_blank" rel="noopener">NOAA SWPC</a> · Raketenstarts: <a href="https://thespacedevs.com" target="_blank" rel="noopener">The Space Devs</a> · Militärflugzeuge: adsb.lol</li>
       <li>Blitzer: feste Anlagen aus <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> (ODbL) über die Overpass-Schnittstelle</li>
       <li>Karte: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>-Mitwirkende · Satellitenbilder: © Esri, Maxar, Earthstar Geographics</li>
     </ul>
@@ -242,7 +284,10 @@ try{
 }catch(e){}
 
 // ---------- Karte ----------
-const start = store.get("ansicht", {c:[48.75,11.9], z:7});
+// Geteilter Link: #k=Breite,Länge,Zoom&e=ebene1,ebene2
+const teil = (() => { try{ const h = new URLSearchParams(location.hash.slice(1)), k = (h.get("k")||"").split(",").map(Number);
+  if(k.length===3 && k.every(isFinite) && Math.abs(k[0])<=90) return {c:[k[0],k[1]], z:Math.max(2,Math.min(19,k[2])), e:(h.get("e")||"").split(",").filter(Boolean)}; }catch(e){} return null; })();
+const start = teil || store.get("ansicht", {c:[48.75,11.9], z:7});
 const map = L.map("map", {zoomControl:false, worldCopyJump:true, preferCanvas:false, minZoom:2}).setView(start.c, start.z);
 L.control.zoom({position:"bottomright"}).addTo(map);
 map.attributionControl.setPrefix(false);
@@ -291,7 +336,21 @@ const ORTE = [
   ["🏠","Niederbayern",[48.62,12.25],9],["🥨","Bayern",[48.95,11.4],7],["🇩🇪","Deutschland",[51.1,10.4],6],
   ["✈️","Flughafen München",[48.354,11.786],11],["⚓","Hamburger Hafen",[53.54,9.93],11],["🌊","Deutsche Bucht",[54.2,7.9],8],
   ["⛵","Ostsee",[54.5,11.5],7],["🏔️","Bodensee",[47.62,9.37],10],["🇪🇺","Europa",[50,10],4],["🌍","Ganze Welt",[30,10],2]];
-$("ortMenu").innerHTML = '<div class="mt">Springen zu</div>' + ORTE.map((o,i)=>`<button data-o="${i}">${o[0]} ${o[1]}</button>`).join("") + '<button data-o="gps">🧭 Mein Standort</button>';
+let favoriten = store.get("favoriten", []);
+function baueOrtMenu(){
+  $("ortMenu").innerHTML = '<div class="mt">Meine Orte</div>' + favoriten.map((f,i)=>`<button data-f="${i}">⭐ ${esc(f.n)}<span class="x" data-fx="${i}" title="Löschen">✕</span></button>`).join("") +
+    '<div class="favneu"><input id="favName" maxlength="30" placeholder="Name, z. B. Zuhause" aria-label="Name für diesen Ausschnitt"><button class="knopf" id="favOk" style="width:auto">⭐ Merken</button></div>' +
+    '<div class="mt">Springen zu</div>' + ORTE.map((o,i)=>`<button data-o="${i}">${o[0]} ${o[1]}</button>`).join("") + '<button data-o="gps">🧭 Mein Standort</button>';
+}
+baueOrtMenu();
+$("ortMenu").addEventListener("click", e => {
+  const x = e.target.closest("[data-fx]"), f = e.target.closest("[data-f]");
+  if(x){ e.stopPropagation(); favoriten.splice(+x.dataset.fx, 1); store.set("favoriten", favoriten); return baueOrtMenu(); }
+  if(f){ const o = favoriten[+f.dataset.f]; schliesseMenus(); return map.setView(o.c, o.z); }
+  if(e.target.closest("#favOk")){ const n = $("favName").value.trim(); if(!n) return $("favName").focus();
+    const c = map.getCenter(); favoriten.push({n, c:[+c.lat.toFixed(5), +c.lng.toFixed(5)], z:map.getZoom()}); store.set("favoriten", favoriten); baueOrtMenu(); zeigeHinweis(`„${n}“ gespeichert`, 2500); }
+});
+$("ortMenu").addEventListener("keydown", e => { if(e.key==="Enter" && e.target.id==="favName") $("favOk").click(); });
 $("ortMenu").addEventListener("click", e => {
   const b=e.target.closest("[data-o]"); if(!b) return; schliesseMenus();
   if(b.dataset.o==="gps"){
@@ -301,7 +360,7 @@ $("ortMenu").addEventListener("click", e => {
   }
   const o = ORTE[+b.dataset.o]; map.setView(o[2], o[3]);
 });
-function schliesseMenus(){ ["ortMenu","themeMenu","artMenu"].forEach(m=>$(m).classList.remove("show")); }
+function schliesseMenus(){ ["ortMenu","themeMenu","artMenu","werkMenu"].forEach(m=>$(m).classList.remove("show")); }
 $("artBtn").addEventListener("click", e => { e.stopPropagation(); const zu=!$("artMenu").classList.contains("show"); schliesseMenus(); if(zu) $("artMenu").classList.add("show"); });
 $("artMenu").addEventListener("click", e => { const b=e.target.closest("[data-a]"); if(!b) return; kartenArt=b.dataset.a; store.set("art",kartenArt); setTiles(); schliesseMenus(); });
 $("ortBtn").addEventListener("click", e => { e.stopPropagation(); const zu=!$("ortMenu").classList.contains("show"); schliesseMenus(); if(zu) $("ortMenu").classList.add("show"); });
@@ -316,8 +375,9 @@ function uhr(d){ return d.toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-d
 function setStand(t){ $("stand").textContent = t; }
 
 // ---------- Ebenen ----------
-const ebenen = Object.assign({flug:true, schiff:true, sat:true, cam:false, blitz:false, orte:false, regen:false, ereignis:false, feuer:false}, store.get("ebenen", {}));
-const gruppe = {flug:L.layerGroup(), schiff:L.layerGroup(), sat:L.layerGroup(), cam:L.layerGroup(), blitz:L.layerGroup(), orte:L.layerGroup(), regen:L.layerGroup(), ereignis:L.layerGroup(), feuer:L.layerGroup()};
+const ebenen = Object.assign({flug:true, schiff:true, sat:true}, store.get("ebenen", {}));
+const gruppe = {}; document.querySelectorAll(".eb[data-l]").forEach(b => gruppe[b.dataset.l] = L.layerGroup());
+if(teil && teil.e.length) for(const l of Object.keys(gruppe)) ebenen[l] = teil.e.includes(l);
 function setEbene(l, an){
   ebenen[l]=an; store.set("ebenen", ebenen);
   document.querySelector(`.eb[data-l="${l}"]`).classList.toggle("an", an);
@@ -330,11 +390,12 @@ let auswahl = null; // {l, id}
 function zeigeInfo(l, id, html, farbe){
   auswahl = {l, id};
   if(window.listeZu) window.listeZu();
+  if(l!=="flug" && l!=="sat") bahn.clearLayers();
   const i=$("info"); i.style.setProperty("--f", farbe); i.innerHTML = html; i.classList.add("show");
   i.querySelector(".zu").addEventListener("click", schliesseInfo);
 }
-function schliesseInfo(){ const alt=auswahl; auswahl=null; $("info").classList.remove("show"); if(alt&&alt.l==="flug") markiereFlug(alt.id,false); if(alt&&alt.l==="sat") bahn.clearLayers(); }
-map.on("click", schliesseInfo);
+function schliesseInfo(){ const alt=auswahl; auswahl=null; $("info").classList.remove("show"); if(alt&&alt.l==="flug") markiereFlug(alt.id,false); bahn.clearLayers(); }
+map.on("click", e => { if(messAktiv) return messKlick(e); schliesseInfo(); if(ebenen.warn) warnInfo(e.latlng); });
 document.addEventListener("keydown", e => { if(e.key==="Escape"){ $("gross").classList.remove("show"); $("gross").innerHTML=""; schliesseInfo(); schliesseMenus(); $("dlg").classList.remove("show"); } });
 const kopf = (typ, titel) => `<div class="kopf"><div style="min-width:0"><div class="typ">${esc(typ)}</div><h2>${esc(titel)}</h2></div><button class="zu" aria-label="Schließen">✕</button></div>`;
 const wert = (label, w, breit) => `<div class="wert${breit?" breit":""}"><b>${esc(w)}</b><span>${esc(label)}</span></div>`;
@@ -392,7 +453,7 @@ async function ladeFlieger(){
     const jetzt = Date.now(), gesehen = new Set();
     for(const d of daten){
       if(d.lat==null || d.lon==null || !d.hex) continue;
-      gesehen.add(d.hex);
+      gesehen.add(d.hex); merkeSpur(d);
       let f = flieger.get(d.hex);
       const sel = auswahl && auswahl.l==="flug" && auswahl.id===d.hex;
       if(!f){
@@ -408,7 +469,7 @@ async function ladeFlieger(){
         else { const el=f.m.getElement(); const a=el&&el.querySelector(".ac"); if(a) a.style.transform=`rotate(${d.track||0}deg)`; }
       }
     }
-    for(const [hex,f] of flieger) if(!gesehen.has(hex)){ gruppe.flug.removeLayer(f.m); flieger.delete(hex); }
+    for(const [hex,f] of flieger) if(!gesehen.has(hex)){ gruppe.flug.removeLayer(f.m); flieger.delete(hex); spuren.delete(hex); vollSpur.delete(hex); }
     $("n-flug").textContent = fmt(flieger.size);
     setStand(`Flugzeuge ${uhr(new Date())} · ${flugQuelle}`);
     if(auswahl && auswahl.l==="flug"){ if(flieger.has(auswahl.id)) waehleFlug(auswahl.id, true); }
@@ -497,6 +558,7 @@ function markiereFlug(hex, an){ const f=flieger.get(hex); if(f) f.m.setIcon(flug
 function waehleFlug(hex, nurAktualisieren){
   const f = flieger.get(hex); if(!f) return;
   if(!nurAktualisieren){ if(auswahl && auswahl.l==="flug" && auswahl.id!==hex) markiereFlug(auswahl.id,false); markiereFlug(hex,true); }
+  zeichneSpur(hex, !nurAktualisieren);
   const d = f.d;
   const boden = d.alt_baro==="ground";
   const hoehe = boden ? "am Boden" : (d.alt_baro!=null ? fmt(d.alt_baro*0.3048)+" m" : "–");
@@ -510,8 +572,8 @@ function waehleFlug(hex, nurAktualisieren){
     ${d.desc ? wert("Modell", d.desc, true) : ""}${d.ownOp ? wert("Betreiber", d.ownOp, true) : ""}
     ${wert("Transponder", "#"+d.hex.toUpperCase())}${wert("Squawk", d.squawk||"–")}
   </div>
-  <div class="links"><a href="https://adsb.lol/?icao=${encodeURIComponent(d.hex)}" target="_blank" rel="noopener">Flugweg ansehen</a>${(d.flight||"").trim()?`<a href="https://www.flightradar24.com/data/flights/${encodeURIComponent(d.flight.trim().toLowerCase())}" target="_blank" rel="noopener">Flug-Infos</a>`:""}</div>
-  <p class="klein">Quelle: ${esc(flugQuelle)} · Farbe zeigt die Höhe (gelb niedrig → lila hoch)</p>`, "var(--orange)");
+  <div class="links"><a href="https://adsb.lol/?icao=${encodeURIComponent(d.hex)}" target="_blank" rel="noopener">Ganzer Flugweg</a>${(d.flight||"").trim()?`<a href="https://www.flightradar24.com/data/flights/${encodeURIComponent(d.flight.trim().toLowerCase())}" target="_blank" rel="noopener">Flug-Infos</a>`:""}</div>
+  <p class="klein">Quelle: ${esc(flugQuelle)} · Farbe zeigt die Höhe (gelb niedrig → lila hoch) · Orange Linie: der Flugweg${d.dbFlags&1?" · Militärflugzeug":""}</p>`, "var(--orange)");
 }
 map.on("moveend", () => { if(ebenen.flug){ clearTimeout(flugMoveT); flugMoveT=setTimeout(() => (map.getZoom()<5 && welt && Date.now()-weltZeit<60000 && flugModus==="welt") ? zeichneWelt() : ladeFlieger(), 600); } });
 let flugMoveT = 0;
@@ -621,7 +683,9 @@ function waehleSat(i, nurAktualisieren){
     ${wert("Eine Erdumrundung", fmt(umlauf)+" Min")}${wert("Katalog-Nr.", s.nr)}
   </div>
   <div class="links"><a href="https://celestrak.org/NORAD/elements/gp.php?CATNR=${encodeURIComponent(s.nr)}&FORMAT=tle" target="_blank" rel="noopener">Bahndaten</a><a href="https://www.n2yo.com/satellite/?s=${encodeURIComponent(+s.nr)}" target="_blank" rel="noopener">Überflüge</a></div>
+  ${/ISS/.test(s.n) && issPassFuer!==i ? `<div class="links"><button class="knopf" id="issBtn">🔭 Wann fliegt die ISS über mich?</button></div>` : ""}${issPassFuer===i ? issPassHtml : ""}
   <p class="klein">Gestrichelt: die Bahn der nächsten Erdumrundung. Position live berechnet.</p>`, "var(--lila)");
+  const ib = $("issBtn"); if(ib) ib.onclick = () => berechnePaesse(i);
 }
 
 // ================= SCHIFFE =================
@@ -1067,8 +1131,435 @@ function zeigeTreffer(liste, laeuft){
 }
 $("treffer").addEventListener("click", e => { const b=e.target.closest("[data-t]"); if(!b) return; const a=trefferAktionen[+b.dataset.t]; $("suche").classList.remove("show"); if(a) a(); });
 
+
+// ================= SONNE (für Tag/Nacht und ISS-Sichtbarkeit) =================
+function sonne(t){
+  const d = (t-946728000000)/86400000;
+  const L = (280.460+0.9856474*d)%360, g = ((357.528+0.9856003*d)%360)*RAD;
+  const lam = (L+1.915*Math.sin(g)+0.020*Math.sin(2*g))*RAD, eps = (23.439-4e-7*d)*RAD;
+  const dec = Math.asin(Math.sin(eps)*Math.sin(lam)), ra = Math.atan2(Math.cos(eps)*Math.sin(lam), Math.cos(lam));
+  const gmstH = (((18.697374558+24.06570982441908*d)%24)+24)%24;
+  const lon = (((ra/RAD - gmstH*15)%360)+540)%360-180;
+  return {dec, ra, lon};
+}
+map.createPane("flaeche"); map.getPane("flaeche").style.zIndex = 340; map.getPane("flaeche").style.pointerEvents = "none";
+const flRenderer = L.canvas({pane:"flaeche"});
+
+// ================= TAG / NACHT =================
+let nachtTimer = 0;
+function zeichneNacht(){
+  clearTimeout(nachtTimer); if(!ebenen.nacht) return;
+  gruppe.nacht.clearLayers();
+  const s = sonne(Date.now()), pts = [];
+  const tanDec = Math.tan(Math.abs(s.dec) < 1e-4 ? 1e-4 : s.dec);
+  for(let lo=-540; lo<=540; lo+=2) pts.push([Math.atan(-Math.cos((lo-s.lon)*RAD)/tanDec)/RAD, lo]);
+  const pol = s.dec > 0 ? -90 : 90; pts.push([pol,540],[pol,-540]);
+  L.polygon(pts, {pane:"flaeche", stroke:false, fillColor:"#000", fillOpacity:.38, interactive:false}).addTo(gruppe.nacht);
+  $("n-nacht").textContent = "an";
+  nachtTimer = setTimeout(zeichneNacht, 5*60000);
+}
+
+// ================= FLUGWEG (Spur) =================
+const spuren = new Map(), vollSpur = new Map();
+function merkeSpur(d){
+  let s = spuren.get(d.hex); if(!s){ s=[]; spuren.set(d.hex, s); }
+  const l = s[s.length-1];
+  if(!l || Math.abs(l[0]-d.lat)>1e-4 || Math.abs(l[1]-d.lon)>1e-4){ s.push([d.lat,d.lon]); if(s.length>400) s.shift(); }
+}
+function zeichneSpur(hex, holen){
+  bahn.clearLayers();
+  const pts = (vollSpur.get(hex)||[]).concat(spuren.get(hex)||[]);
+  if(pts.length>1) L.polyline(pts, {color:"#ff9f43", weight:2.5, opacity:.9, interactive:false}).addTo(bahn);
+  if(holen && FLUG_VERMITTLER && !vollSpur.has(hex)){
+    vollSpur.set(hex, []);
+    fetch(`${FLUG_VERMITTLER}/v2/spur/${encodeURIComponent(hex)}`).then(r=>r.ok?r.json():null).then(j => {
+      if(!j || !j.path) return;
+      vollSpur.set(hex, j.path.filter(p=>p[1]!=null&&p[2]!=null).map(p=>[p[1],p[2]]));
+      if(auswahl && auswahl.id===hex) zeichneSpur(hex, false);
+    }).catch(()=>{});
+  }
+}
+
+// ================= MILITÄRFLUGZEUGE (weltweit) =================
+let milTimer = 0; const milDaten = new Map();
+async function ladeMil(){
+  clearTimeout(milTimer); if(!ebenen.mil) return;
+  if(!FLUG_VERMITTLER){ $("n-mil").textContent="–"; return; }
+  try{
+    const r = await fetch(`${FLUG_VERMITTLER}/v2/mil`, {cache:"no-store"});
+    if(!r.ok) throw new Error(r.status);
+    const j = await r.json(); if(!ebenen.mil) return;
+    gruppe.mil.clearLayers(); milDaten.clear();
+    const b = map.getBounds().pad(.2); let n = 0;
+    for(const d of (j.ac||[])){
+      if(d.lat==null || d.lon==null) continue; n++;
+      if(!b.contains([d.lat,d.lon])) continue;
+      milDaten.set(d.hex, d);
+      const m = L.marker([d.lat,d.lon], {keyboard:false, icon:L.divIcon({className:"", iconSize:[22,22], iconAnchor:[11,11],
+        html:`<div class="ac" style="transform:rotate(${d.track||0}deg)"><svg viewBox="0 0 24 24"><path fill="#a4c639" stroke="#1d2b00" stroke-width=".9" d="M12 1.5c.8 0 1.3.9 1.3 2v5.6l8.2 4.6v2.2l-8.2-2.4v4.8l2.4 1.8v1.8L12 20.8l-3.7 1.1v-1.8l2.4-1.8v-4.8l-8.2 2.4v-2.2l8.2-4.6V3.5c0-1.1.5-2 1.3-2z"/></svg></div>`})});
+      m.on("click", ev => { L.DomEvent.stopPropagation(ev); zeigeMil(d.hex); });
+      m.addTo(gruppe.mil);
+    }
+    $("n-mil").textContent = fmt(n);
+    if(auswahl && auswahl.l==="mil" && milDaten.has(auswahl.id)) zeigeMil(auswahl.id);
+  }catch(e){ $("n-mil").textContent="Fehler"; zeigeHinweis("Militär-Ebene: bitte den Vermittler-Code bei Cloudflare aktualisieren", 6000); }
+  milTimer = setTimeout(ladeMil, 30000);
+}
+function zeigeMil(hex){
+  const d = milDaten.get(hex); if(!d) return;
+  const boden = d.alt_baro==="ground";
+  const foto = fotoCache.has(hex) && fotoCache.get(hex)===undefined ? `<div class="fotoplatz">Foto wird gesucht …</div>` : fotoHtml(hex, () => zeigeMil(hex));
+  zeigeInfo("mil", hex, kopf("Militärflugzeug", (d.flight||"").trim() || d.r || hex.toUpperCase()) + foto + `<div class="werte">
+    ${wert("Höhe", boden ? "am Boden" : (d.alt_baro!=null ? fmt(d.alt_baro*0.3048)+" m" : "–"))}${wert("Tempo", d.gs!=null ? fmt(d.gs*1.852)+" km/h" : "–")}
+    ${wert("Kennzeichen", d.r||"–")}${wert("Typ", d.t||"–")}
+    ${d.desc ? wert("Modell", d.desc, true) : ""}${d.ownOp ? wert("Betreiber", d.ownOp, true) : ""}
+    ${wert("Transponder", "#"+hex.toUpperCase())}${wert("Squawk", d.squawk||"–")}
+  </div><div class="links"><a href="https://adsb.lol/?icao=${encodeURIComponent(hex)}" target="_blank" rel="noopener">Flugweg ansehen</a></div>
+  <p class="klein">Nur Militärflugzeuge, die ihren Standort offen senden. Viele fliegen ohne Signal und sind nicht zu sehen. Quelle: adsb.lol.</p>`, "#a4c639");
+}
+let milMoveT = 0;
+map.on("moveend", () => { if(ebenen.mil){ clearTimeout(milMoveT); milMoveT=setTimeout(ladeMil, 800); } });
+
+// ================= VERKEHR: Baustellen, Meldungen, Sperrungen (Autobahn GmbH) =================
+let verkehrTimer = 0, verkehrDaten = null;
+const V_ICON = ["🚧","⚠️","⛔"], V_NAME = ["Baustelle","Verkehrsmeldung","Sperrung"];
+async function ladeVerkehr(){
+  clearTimeout(verkehrTimer); if(!ebenen.verkehr) return;
+  if(!verkehrDaten) $("n-verkehr").textContent = "lädt";
+  try{ const r = await fetch("https://raw.githubusercontent.com/BayTek1982/karte/verkehr/verkehr.json", {cache:"no-cache"}); if(!r.ok) throw 0; verkehrDaten = await r.json(); }
+  catch(e){ if(!verkehrDaten){ $("n-verkehr").textContent="Fehler"; verkehrTimer=setTimeout(ladeVerkehr, 60000); return; } }
+  if(!ebenen.verkehr) return;
+  zeichneVerkehr();
+  verkehrTimer = setTimeout(ladeVerkehr, 10*60000);
+}
+function zeichneVerkehr(){
+  if(!verkehrDaten) return;
+  gruppe.verkehr.clearLayers();
+  const z = map.getZoom(), b = map.getBounds().pad(.1);
+  let liste = verkehrDaten.e.filter(e => b.contains([e[1],e[2]]) && (e[0]>0 || z>=8));
+  const gesamt = liste.length;
+  liste = liste.sort((a,c)=>c[0]-a[0]).slice(0, 500);
+  liste.forEach(e => {
+    const m = L.marker([e[1],e[2]], {keyboard:false, zIndexOffset:e[0]*100, icon:L.divIcon({className:"", iconSize:[24,24], iconAnchor:[12,12], html:`<div class="ev" style="font-size:${e[0]?19:15}px">${V_ICON[e[0]]}</div>`})});
+    m.on("click", ev => { L.DomEvent.stopPropagation(ev); zeigeVerkehr(e); });
+    m.addTo(gruppe.verkehr);
+  });
+  $("n-verkehr").textContent = z<6 && !gesamt ? "zoomen" : fmt(gesamt);
+}
+function zeigeVerkehr(e){
+  zeigeInfo("verkehr", e[1]+","+e[2], kopf(V_NAME[e[0]] + (e[6]?" · gesperrt":""), e[3]) + `<div class="werte">
+    ${e[4] ? wert("Strecke", e[4], true) : ""}
+  </div>${e[5] ? `<p style="font-size:.88rem;margin-top:8px">${esc(e[5])}</p>` : ""}
+  <p class="klein">Quelle: Die Autobahn GmbH des Bundes · Stand ${esc(vorMin(verkehrDaten.stand))}. Nur Autobahnen in Deutschland. Baustellen erscheinen erst beim Heranzoomen.</p>`, "var(--gold)");
+}
+let verkehrMoveT = 0;
+map.on("moveend", () => { if(ebenen.verkehr && verkehrDaten){ clearTimeout(verkehrMoveT); verkehrMoveT=setTimeout(zeichneVerkehr, 400); } });
+
+// ================= SPRITPREISE (Tankerkönig) =================
+let tankTimer = 0, tankAbort = null, tankLetzt = ""; const tankDaten = new Map();
+const SPRIT = {diesel:"Diesel", e5:"Super E5", e10:"Super E10"};
+async function ladeTanken(){
+  clearTimeout(tankTimer); if(!ebenen.tanken) return;
+  const key = store.get("tk","");
+  if(!key){ $("n-tanken").textContent="Schlüssel"; zeigeHinweis("Für Spritpreise den Tankerkönig-Schlüssel unter ⚙️ eintragen", 6000); return; }
+  if(map.getZoom() < 10){ $("n-tanken").textContent="zoomen"; zeigeHinweis("Für Spritpreise näher heranzoomen (Stadt oder Landkreis)", 4000); return; }
+  const c = map.getCenter(), km = Math.max(2, Math.min(25, c.distanceTo(map.getBounds().getNorthEast())/1000));
+  const marke = `${c.lat.toFixed(2)},${c.lng.toFixed(2)},${Math.round(km)}`;
+  if(marke===tankLetzt && tankDaten.size){ return; } tankLetzt = marke;
+  $("n-tanken").textContent = "lädt";
+  try{
+    if(tankAbort) tankAbort.abort(); tankAbort = new AbortController();
+    const r = await fetch(`https://creativecommons.tankerkoenig.de/json/list.php?lat=${c.lat.toFixed(5)}&lng=${c.lng.toFixed(5)}&rad=${km.toFixed(1)}&sort=dist&type=all&apikey=${encodeURIComponent(key)}`, {signal:tankAbort.signal});
+    const j = await r.json(); if(!j.ok) throw new Error(j.message||"Fehler");
+    if(!ebenen.tanken) return;
+    gruppe.tanken.clearLayers(); tankDaten.clear();
+    const sorte = store.get("sprit","diesel");
+    const offen = (j.stations||[]).filter(s => s.isOpen && s[sorte]);
+    const preise = offen.map(s=>s[sorte]).sort((a,b)=>a-b), min = preise[0], max = preise[preise.length-1];
+    for(const s of (j.stations||[])){
+      tankDaten.set(s.id, s);
+      const p = s.isOpen && s[sorte]; const anteil = p && max>min ? (p-min)/(max-min) : .5;
+      const farbe = !p ? "#6b7686" : anteil<.25 ? "#1fcf8f" : anteil<.7 ? "#f5c542" : "#f0605d";
+      const m = L.marker([s.lat,s.lng], {keyboard:false, zIndexOffset: p ? Math.round((1-anteil)*200) : -200, icon:L.divIcon({className:"", iconSize:[46,20], iconAnchor:[23,10], html:`<div class="preis" style="background:${farbe}">${p ? p.toFixed(3).slice(0,-1)+"<sup>"+p.toFixed(3).slice(-1)+"</sup>" : "zu"}</div>`})});
+      m.on("click", ev => { L.DomEvent.stopPropagation(ev); zeigeTanke(s.id); });
+      m.addTo(gruppe.tanken);
+    }
+    $("n-tanken").textContent = min ? min.toFixed(3).replace(".",",")+" €" : fmt(tankDaten.size);
+  }catch(e){ if(e && e.name==="AbortError") return; $("n-tanken").textContent="Fehler"; zeigeHinweis("Spritpreise: "+(e.message||"nicht erreichbar"), 5000); tankLetzt=""; }
+  tankTimer = setTimeout(() => { tankLetzt=""; ladeTanken(); }, 6*60000);
+}
+function zeigeTanke(id){
+  const s = tankDaten.get(id); if(!s) return;
+  const eur = v => v ? v.toFixed(3).replace(".",",")+" €" : "–";
+  zeigeInfo("tanken", id, kopf("Tankstelle · "+(s.isOpen?"geöffnet":"geschlossen"), s.brand || s.name) + `<div class="werte">
+    ${wert("Diesel", eur(s.diesel))}${wert("Super E5", eur(s.e5))}
+    ${wert("Super E10", eur(s.e10))}${wert("Entfernung zur Bildmitte", fmt(s.dist,1)+" km")}
+    ${wert("Adresse", `${s.street||""} ${s.houseNumber||""}, ${s.postCode||""} ${s.place||""}`.trim(), true)}
+  </div><div class="links"><a href="https://www.google.com/maps/dir/?api=1&destination=${s.lat},${s.lng}" target="_blank" rel="noopener">Route dorthin</a></div>
+  <p class="klein">Preise von <a href="https://creativecommons.tankerkoenig.de" target="_blank" rel="noopener">Tankerkönig</a> (CC BY 4.0). Die Farbe vergleicht ${esc(SPRIT[store.get("sprit","diesel")])} in diesem Ausschnitt: grün günstig, rot teuer. Sorte unter ⚙️ wählbar.</p>`, "var(--grn)");
+}
+let tankMoveT = 0;
+map.on("moveend", () => { if(ebenen.tanken){ clearTimeout(tankMoveT); tankMoveT=setTimeout(ladeTanken, 1200); } });
+
+// ================= LADESÄULEN (OpenStreetMap) =================
+const ladeDaten = new Map(); let ladeTimer = 0, ladeAbort = null, ladeGeladen = [];
+async function ladeLaden(){
+  clearTimeout(ladeTimer); if(!ebenen.laden) return;
+  if(map.getZoom() < 11){ $("n-laden").textContent="zoomen"; zeigeHinweis("Für Ladesäulen näher heranzoomen (Stadt)", 4000); return; }
+  const b = map.getBounds().pad(.15);
+  const zaehl = () => { const v=map.getBounds(); let n=0; for(const e of ladeDaten.values()) if(v.contains([e.la,e.lo])) n++; $("n-laden").textContent=fmt(n); };
+  if(ladeGeladen.some(g => g.contains(b))){ zaehl(); return; }
+  const bbox = [b.getSouth(),b.getWest(),b.getNorth(),b.getEast()].map(x=>x.toFixed(4)).join(",");
+  $("n-laden").textContent = "lädt";
+  try{
+    if(ladeAbort) ladeAbort.abort(); ladeAbort = new AbortController();
+    const j = await overpass(`[out:json][timeout:30];nwr["amenity"="charging_station"](${bbox});out center tags;`, ladeAbort.signal);
+    if(!ebenen.laden) return;
+    for(const e of (j.elements||[])){
+      const key = e.type+e.id; if(ladeDaten.has(key)) continue;
+      const la = e.lat ?? (e.center&&e.center.lat), lo = e.lon ?? (e.center&&e.center.lon); if(la==null) continue;
+      const t = e.tags||{}; const schnell = !!(t["socket:type2_combo"] || t["socket:chademo"] || t["socket:tesla_supercharger"]);
+      ladeDaten.set(key, {la, lo, t, typ:e.type, id:e.id, schnell});
+      const m = L.marker([la,lo], {keyboard:false, icon:L.divIcon({className:"", iconSize:[24,24], iconAnchor:[12,12], html:`<div class="ort" style="border-color:${schnell?"var(--grn)":"var(--line)"}">${schnell?"⚡":"🔌"}</div>`})});
+      m.on("click", ev => { L.DomEvent.stopPropagation(ev); zeigeLaden(key); });
+      m.addTo(gruppe.laden);
+    }
+    ladeGeladen.push(b); zaehl();
+  }catch(e){ if(e && e.name==="AbortError") return; $("n-laden").textContent="Fehler"; ladeTimer=setTimeout(ladeLaden, 30000); }
+}
+function zeigeLaden(key){
+  const o = ladeDaten.get(key); if(!o) return; const t = o.t;
+  const st = [["socket:type2","Typ 2"],["socket:type2_combo","CCS"],["socket:chademo","CHAdeMO"],["socket:tesla_supercharger","Tesla"],["socket:schuko","Schuko"]]
+    .filter(([k])=>t[k] && t[k]!=="no").map(([k,n])=>`${n}${/^\d+$/.test(t[k])?" × "+t[k]:""}${t[k+":output"]?" ("+t[k+":output"]+")":""}`).join(", ");
+  zeigeInfo("laden", key, kopf(o.schnell?"Schnellladesäule":"Ladesäule", t.name || t.operator || t.brand || "Ladesäule") + `<div class="werte">
+    ${wert("Anschlüsse", st||"–", true)}${wert("Ladepunkte", t.capacity||"–")}${wert("Gebühr", t.fee==="yes"?"ja":t.fee==="no"?"kostenlos":"–")}
+    ${t.operator ? wert("Betreiber", t.operator, true) : ""}${t.opening_hours ? wert("Öffnungszeiten", t.opening_hours==="24/7"?"rund um die Uhr":t.opening_hours, true) : ""}
+  </div><div class="links"><a href="https://www.google.com/maps/dir/?api=1&destination=${o.la},${o.lo}" target="_blank" rel="noopener">Route dorthin</a><a href="https://www.openstreetmap.org/${o.typ}/${o.id}" target="_blank" rel="noopener">OpenStreetMap</a></div>
+  <p class="klein">Daten aus OpenStreetMap, weltweit. ⚡ = Schnelllader (CCS, CHAdeMO oder Tesla). Ob die Säule gerade frei ist, ist nicht bekannt.</p>`, "var(--grn)");
+}
+let ladeMoveT = 0;
+map.on("moveend", () => { if(ebenen.laden){ clearTimeout(ladeMoveT); ladeMoveT=setTimeout(ladeLaden, 900); } });
+
+// ================= UNWETTERWARNUNGEN (Deutscher Wetterdienst) =================
+const DWD = "https://maps.dwd.de/geoserver/dwd/wms";
+function ladeWarn(){
+  if(!ebenen.warn) return;
+  gruppe.warn.clearLayers();
+  L.tileLayer.wms(DWD, {layers:"dwd:Warnungen_Gemeinden_vereinigt", format:"image/png", transparent:true, opacity:.6, pane:"radar", version:"1.1.1",
+    attribution:'Warnungen: <a href="https://www.dwd.de">DWD</a>'}).addTo(gruppe.warn);
+  $("n-warn").textContent = "an";
+}
+async function warnInfo(ll){
+  const d = .005, bbox = [ll.lng-d, ll.lat-d, ll.lng+d, ll.lat+d].join(",");
+  try{
+    const j = await holeJSON(`${DWD}?service=WMS&version=1.1.1&request=GetFeatureInfo&layers=dwd:Warnungen_Gemeinden_vereinigt&query_layers=dwd:Warnungen_Gemeinden_vereinigt&info_format=application/json&srs=EPSG:4326&bbox=${bbox}&width=101&height=101&x=50&y=50&feature_count=6`, 8000);
+    const fs = (j.features||[]).map(f=>f.properties); if(!fs.length || auswahl) return;
+    const zeit = t => t ? new Date(t).toLocaleString("de-DE",{weekday:"short",hour:"2-digit",minute:"2-digit"}) : "–";
+    const stufe = {Minor:"Wetterwarnung", Moderate:"Markantes Wetter", Severe:"Unwetter", Extreme:"Extremes Unwetter"};
+    zeigeInfo("warn", ll.lat+","+ll.lng, kopf("Warnung des DWD", fs[0].AREADESC || "Wetterwarnung") + fs.map(p => `<div class="werte" style="margin-bottom:8px">
+      ${wert(stufe[p.SEVERITY]||"Warnung", p.EVENT||p.HEADLINE||"–", true)}${wert("von", zeit(p.ONSET))}${wert("bis", zeit(p.EXPIRES))}
+    </div>${p.DESCRIPTION ? `<p style="font-size:.85rem;margin-bottom:10px">${esc(p.DESCRIPTION)}</p>` : ""}`).join("") + `
+    <p class="klein">Quelle: Deutscher Wetterdienst. Gelb: Wetterwarnung, orange: markant, rot: Unwetter, violett: extrem. Nur Deutschland.</p>`, "var(--gold)");
+  }catch(e){}
+}
+
+// ================= PEGELSTÄNDE (PEGELONLINE, Bundeswasserstraßen) =================
+let pegelTimer = 0; const pegelDaten = new Map();
+async function ladePegel(){
+  clearTimeout(pegelTimer); if(!ebenen.pegel) return;
+  $("n-pegel").textContent = "lädt";
+  try{
+    const j = await holeJSON("https://www.pegelonline.wsv.de/webservices/rest-api/v2/stations.json?includeTimeseries=true&includeCurrentMeasurement=true", 25000);
+    if(!ebenen.pegel) return;
+    gruppe.pegel.clearLayers(); pegelDaten.clear(); let hoch = 0;
+    for(const s of j){
+      if(s.latitude==null) continue;
+      const w = (s.timeseries||[]).find(t=>t.shortname==="W"), cm = w && w.currentMeasurement; if(!cm) continue;
+      const zust = cm.stateMnwMhw; if(zust==="high") hoch++;
+      pegelDaten.set(s.uuid, {s, w, cm});
+      const m = L.circleMarker([s.latitude,s.longitude], {renderer:canvas, radius: zust==="high"?7:5, color:"#000", weight:.8, fillOpacity:.9,
+        fillColor: zust==="high" ? "#f0605d" : zust==="low" ? "#f5c542" : zust==="normal" ? "#4c9aff" : "#8a96a8"});
+      m.on("click", ev => { L.DomEvent.stopPropagation(ev); zeigePegel(s.uuid); });
+      m.addTo(gruppe.pegel);
+    }
+    $("n-pegel").textContent = hoch ? hoch+" hoch" : fmt(pegelDaten.size);
+  }catch(e){ $("n-pegel").textContent="Fehler"; }
+  pegelTimer = setTimeout(ladePegel, 15*60000);
+}
+function zeigePegel(id){
+  const p = pegelDaten.get(id); if(!p) return; const s = p.s;
+  const zust = {low:"niedrig", normal:"normal", high:"hoch"}[p.cm.stateMnwMhw] || "unbekannt";
+  const gross = t => String(t||"").toLowerCase().replace(/(^|[\s-])\S/g, x=>x.toUpperCase());
+  zeigeInfo("pegel", id, kopf("Pegel · "+gross(s.water&&s.water.longname), gross(s.longname)) + `<div class="werte">
+    ${wert("Wasserstand", fmt(p.cm.value)+" "+(p.w.unit||"cm"))}${wert("Einstufung", zust)}
+    ${wert("Gemessen", new Date(p.cm.timestamp).toLocaleString("de-DE",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}), true)}
+  </div><div class="links"><a href="https://www.pegelonline.wsv.de/gast/stammdaten?pegelnr=${encodeURIComponent(s.number)}" target="_blank" rel="noopener">Verlauf bei PEGELONLINE</a></div>
+  <p class="klein">Quelle: PEGELONLINE (Wasserstraßen- und Schifffahrtsverwaltung des Bundes). Rot: über dem mittleren Hochwasser, gelb: Niedrigwasser. Nur große Flüsse wie Donau, Rhein, Main, Elbe – die Isar gehört nicht dazu.</p>`, "var(--blue)");
+}
+
+// ================= TEMPERATUR & WIND / LUFTQUALITÄT (Open-Meteo, Raster über dem Ausschnitt) =================
+const rasterAbort = {}, rasterTimer = {};
+function tempFarbe(t){ return t<-10?"#7b3fe4":t<0?"#4c6bff":t<5?"#4cb8ff":t<10?"#35d0b0":t<15?"#6fd34a":t<20?"#d6d83a":t<25?"#f5a623":t<30?"#f0605d":"#b3122f"; }
+function aqiFarbe(a){ return a<=20?"#50f0e6":a<=40?"#50ccaa":a<=60?"#f0e641":a<=80?"#ff5050":a<=100?"#960032":"#7d2181"; }
+function aqiText(a){ return a<=20?"sehr gut":a<=40?"gut":a<=60?"mäßig":a<=80?"schlecht":a<=100?"sehr schlecht":"extrem schlecht"; }
+async function ladeRaster(art){
+  clearTimeout(rasterTimer[art]); if(!ebenen[art]) return;
+  const b = map.getBounds(), nx = map.getSize().x > 700 ? 7 : 5, ny = 5;
+  const S = Math.max(-85,b.getSouth()), N = Math.min(85,b.getNorth()), W = b.getWest(), O = b.getEast();
+  const dy = (N-S)/ny, dx = (O-W)/nx, las = [], los = [], zellen = [];
+  for(let y=0;y<ny;y++) for(let x=0;x<nx;x++){ const la=S+dy*(y+.5), lo=W+dx*(x+.5); las.push(la.toFixed(3)); los.push((((lo+540)%360)-180).toFixed(3)); zellen.push([[S+dy*y, W+dx*x],[S+dy*(y+1), W+dx*(x+1)],[la,lo]]); }
+  const url = art==="wetter"
+    ? `https://api.open-meteo.com/v1/forecast?latitude=${las}&longitude=${los}&current=temperature_2m,wind_speed_10m,wind_direction_10m,wind_gusts_10m,weather_code&timezone=auto`
+    : `https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${las}&longitude=${los}&current=european_aqi,pm10,pm2_5,ozone,nitrogen_dioxide&timezone=auto`;
+  $("n-"+art).textContent = "lädt";
+  try{
+    if(rasterAbort[art]) rasterAbort[art].abort(); rasterAbort[art] = new AbortController();
+    const r = await fetch(url, {signal:rasterAbort[art].signal}); if(!r.ok) throw new Error(r.status);
+    let j = await r.json(); if(!Array.isArray(j)) j = [j];
+    if(!ebenen[art]) return;
+    gruppe[art].clearLayers(); const werte = [];
+    j.forEach((p,i) => {
+      const c = p.current, z = zellen[i]; if(!c || !z) return;
+      const v = art==="wetter" ? c.temperature_2m : c.european_aqi; if(v==null) return; werte.push(v);
+      const farbe = art==="wetter" ? tempFarbe(v) : aqiFarbe(v);
+      L.rectangle([z[0],z[1]], {renderer:flRenderer, stroke:false, fillColor:farbe, fillOpacity:.3, interactive:false}).addTo(gruppe[art]);
+      const text = art==="wetter" ? `${Math.round(v)}°<span style="display:inline-block;transform:rotate(${(c.wind_direction_10m||0)+180}deg);margin:0 2px 0 4px">↑</span><small>${Math.round(c.wind_speed_10m||0)}</small>` : `${Math.round(v)}`;
+      const m = L.marker(z[2], {keyboard:false, zIndexOffset:-800, icon:L.divIcon({className:"", iconSize:[62,22], iconAnchor:[31,11], html:`<div class="rw" style="border-color:${farbe}">${text}</div>`})});
+      m.on("click", ev => { L.DomEvent.stopPropagation(ev);
+        if(art==="wetter") zeigeInfo("wetter", i, kopf("Wetter jetzt", `${fmt(c.temperature_2m,1)} °C`) + `<div class="werte">
+          ${wert("Wind", fmt(c.wind_speed_10m)+" km/h")}${wert("Böen", fmt(c.wind_gusts_10m)+" km/h")}
+          ${wert("Wind aus", ["Nord","Nordost","Ost","Südost","Süd","Südwest","West","Nordwest"][Math.round((c.wind_direction_10m||0)/45)%8])}${wert("Ort", fmt(z[2][0],2)+"°, "+fmt(z[2][1],2)+"°")}
+        </div><p class="klein">Quelle: <a href="https://open-meteo.com" target="_blank" rel="noopener">Open-Meteo</a>. Zahl = Temperatur, Pfeil = wohin der Wind weht, kleine Zahl = Wind in km/h. Heranzoomen macht das Raster feiner.</p>`, "#4cb8ff");
+        else zeigeInfo("luft", i, kopf("Luftqualität", `${Math.round(c.european_aqi)} · ${aqiText(c.european_aqi)}`) + `<div class="werte">
+          ${wert("Feinstaub PM10", fmt(c.pm10,1)+" µg/m³")}${wert("Feinstaub PM2,5", fmt(c.pm2_5,1)+" µg/m³")}
+          ${wert("Ozon", fmt(c.ozone)+" µg/m³")}${wert("Stickstoffdioxid", fmt(c.nitrogen_dioxide,1)+" µg/m³")}
+        </div><p class="klein">Europäischer Luftqualitäts-Index: bis 20 sehr gut, bis 40 gut, bis 60 mäßig, darüber schlecht. Quelle: <a href="https://open-meteo.com" target="_blank" rel="noopener">Open-Meteo</a> (Copernicus CAMS). Berechnete Werte, keine Messstationen.</p>`, "#50ccaa"); });
+      m.addTo(gruppe[art]);
+    });
+    $("n-"+art).textContent = werte.length ? (art==="wetter" ? `${Math.round(Math.min(...werte))}–${Math.round(Math.max(...werte))}°` : aqiText(werte.sort((a,b)=>a-b)[werte.length>>1])) : "–";
+  }catch(e){ if(e && e.name==="AbortError") return; $("n-"+art).textContent="Fehler"; }
+  rasterTimer[art] = setTimeout(() => ladeRaster(art), 15*60000);
+}
+const rasterMoveT = {};
+map.on("moveend", () => { for(const art of ["wetter","luft"]) if(ebenen[art]){ clearTimeout(rasterMoveT[art]); rasterMoveT[art]=setTimeout(() => ladeRaster(art), 1200); } });
+
+// ================= POLARLICHT (NOAA) =================
+let auroraTimer = 0;
+async function ladeAurora(){
+  clearTimeout(auroraTimer); if(!ebenen.aurora) return;
+  $("n-aurora").textContent = "lädt";
+  try{
+    const [ov, kp] = await Promise.allSettled([holeJSON("https://services.swpc.noaa.gov/json/ovation_aurora_latest.json", 25000), holeJSON("https://services.swpc.noaa.gov/products/noaa-planetary-k-index.json", 15000)]);
+    if(!ebenen.aurora) return;
+    if(ov.status!=="fulfilled") throw 0;
+    gruppe.aurora.clearLayers();
+    for(const [lo0, la, v] of ov.value.coordinates||[]){
+      if(v < 6) continue; const lo = lo0 > 180 ? lo0-360 : lo0;
+      L.rectangle([[la-.5,lo-.5],[la+.5,lo+.5]], {renderer:flRenderer, stroke:false, fillColor: v>50?"#ff5fa2":v>25?"#f5e642":"#3dff8f", fillOpacity:Math.min(.75,.2+v/70), interactive:false}).addTo(gruppe.aurora);
+    }
+    let k = null; if(kp.status==="fulfilled" && kp.value.length){ const l = kp.value[kp.value.length-1]; k = Array.isArray(l) ? +l[1] : +(l.Kp ?? l.kp_index ?? l.kp); }
+    $("n-aurora").textContent = k!=null && isFinite(k) ? "Kp "+fmt(k,1) : "an";
+  }catch(e){ $("n-aurora").textContent="Fehler"; }
+  auroraTimer = setTimeout(ladeAurora, 15*60000);
+}
+
+// ================= RAKETENSTARTS (Launch Library 2) =================
+let startTimer = 0, startTick = 0; const startDaten = new Map();
+function countdown(t){ let s = Math.round((new Date(t)-Date.now())/1000); if(s<=0) return "gestartet"; const d=Math.floor(s/86400); s%=86400; const h=Math.floor(s/3600), m=Math.floor(s%3600/60);
+  return d ? `in ${d} T ${h} Std` : h ? `in ${h} Std ${m} Min` : `in ${m} Min ${s%60} s`; }
+async function ladeStarts(){
+  clearTimeout(startTimer); if(!ebenen.start) return;
+  let c = store.get("starts", null);
+  if(!c || Date.now()-c.t > 30*60000){
+    $("n-start").textContent = "lädt";
+    try{ const j = await holeJSON("https://ll.thespacedevs.com/2.2.0/launch/upcoming/?limit=30&hide_recent_previous=true", 20000);
+      c = {t:Date.now(), r:(j.results||[]).map(x=>({id:x.id, n:x.name, net:x.net, st:x.status&&x.status.name, pad:x.pad&&x.pad.name, ort:x.pad&&x.pad.location&&x.pad.location.name, la:x.pad&&+x.pad.latitude, lo:x.pad&&+x.pad.longitude, wer:x.launch_service_provider&&x.launch_service_provider.name, was:x.mission&&x.mission.description, bild:x.image}))};
+      store.set("starts", c);
+    }catch(e){ if(!c){ $("n-start").textContent="Fehler"; startTimer=setTimeout(ladeStarts, 5*60000); return; } }
+  }
+  if(!ebenen.start) return;
+  gruppe.start.clearLayers(); startDaten.clear();
+  const proPad = new Map();
+  for(const x of c.r.filter(x=>isFinite(x.la)&&isFinite(x.lo)&&new Date(x.net)>Date.now()-3600e3).sort((a,b)=>new Date(a.net)-new Date(b.net))){ const k=x.la.toFixed(2)+","+x.lo.toFixed(2); if(!proPad.has(k)) proPad.set(k, []); proPad.get(k).push(x); }
+  for(const [k, liste] of proPad){
+    startDaten.set(k, liste); const x = liste[0];
+    const m = L.marker([x.la,x.lo], {keyboard:false, icon:L.divIcon({className:"", iconSize:[26,26], iconAnchor:[13,13], html:`<div class="ev">🚀</div>`})});
+    m.on("click", ev => { L.DomEvent.stopPropagation(ev); zeigeStart(k); }); m.addTo(gruppe.start);
+  }
+  const naechster = c.r.filter(x=>new Date(x.net)>Date.now()).sort((a,b)=>new Date(a.net)-new Date(b.net))[0];
+  $("n-start").textContent = naechster ? countdown(naechster.net).replace(/^in /,"").replace(/ \d+ s$/,"") : "0";
+  startTimer = setTimeout(ladeStarts, 60000);
+}
+function zeigeStart(k){
+  const liste = startDaten.get(k); if(!liste) return;
+  const zeig = () => { const x = liste[0];
+    zeigeInfo("start", k, kopf("Raketenstart · "+countdown(x.net), x.n) + `<div class="werte">
+      ${wert("Startzeit (deine Zeit)", new Date(x.net).toLocaleString("de-DE",{weekday:"short",day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}), true)}
+      ${wert("Startplatz", [x.pad,x.ort].filter(Boolean).join(" · ")||"–", true)}${wert("Wer", x.wer||"–", true)}
+    </div>${liste.length>1 ? `<p style="font-size:.85rem;margin-top:8px"><b>Danach von hier:</b><br>${liste.slice(1,5).map(y=>esc(y.n)+" – "+esc(countdown(y.net))).join("<br>")}</p>` : ""}
+    <p class="klein">Quelle: <a href="https://thespacedevs.com" target="_blank" rel="noopener">The Space Devs</a> (Launch Library 2). Startzeiten verschieben sich oft.</p>`, "#ff5fa2"); };
+  clearInterval(startTick); zeig(); startTick = setInterval(() => { if(auswahl && auswahl.l==="start" && auswahl.id===k) zeig(); else clearInterval(startTick); }, 1000);
+}
+
+// ================= ISS-ÜBERFLÜGE =================
+let issPassHtml = "", issPassFuer = -1;
+function berechnePaesse(i){
+  const s = sats[i]; if(!s || !satLib) return;
+  const fav = favoriten.find(f => /zuhause|daheim|home/i.test(f.n));
+  const la = fav ? fav.c[0] : map.getCenter().lat, lo = fav ? fav.c[1] : map.getCenter().lng;
+  const obs = {latitude:la*RAD, longitude:lo*RAD, height:.4}, liste = []; let cur = null;
+  const jetzt = Date.now();
+  for(let t=jetzt; t<jetzt+5*86400e3 && liste.length<6; t+=20000){
+    const d = new Date(t), pv = satLib.propagate(s.rec, d); if(!pv || !pv.position || typeof pv.position!=="object") continue;
+    const gm = satLib.gstime(d), el = satLib.ecfToLookAngles(obs, satLib.eciToEcf(pv.position, gm)).elevation/RAD;
+    if(el > 10){
+      if(!cur) cur = {start:t, max:0};
+      if(el > cur.max){ cur.max = el; cur.tmax = t;
+        const so = sonne(t), r = pv.position, sv = [Math.cos(so.dec)*Math.cos(so.ra), Math.cos(so.dec)*Math.sin(so.ra), Math.sin(so.dec)];
+        const dot = r.x*sv[0]+r.y*sv[1]+r.z*sv[2], licht = dot>0 || Math.sqrt(Math.max(0, r.x*r.x+r.y*r.y+r.z*r.z-dot*dot)) > 6371;
+        const sonnenHoehe = Math.asin(Math.sin(la*RAD)*Math.sin(so.dec)+Math.cos(la*RAD)*Math.cos(so.dec)*Math.cos(gm+lo*RAD-so.ra))/RAD;
+        cur.sicht = licht && sonnenHoehe < -6; }
+    }else if(cur){ liste.push(cur); cur = null; }
+  }
+  const z = t => new Date(t).toLocaleString("de-DE",{weekday:"short",day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"});
+  issPassFuer = i;
+  issPassHtml = `<p style="font-size:.85rem;margin-top:10px"><b>Nächste Überflüge über ${fav ? esc(fav.n) : "der Kartenmitte"}:</b></p>` +
+    (liste.length ? liste.map(p => `<div class="wert breit" style="margin-top:6px"><b>${p.sicht?"👁️ ":""}${esc(z(p.tmax))} · ${Math.round(p.max)}° hoch</b><span>${p.sicht ? "mit bloßem Auge sichtbar (Himmel dunkel, Station im Sonnenlicht)" : "nicht sichtbar (Taghimmel oder Station im Erdschatten)"}</span></div>`).join("") : `<p class="klein">In den nächsten 5 Tagen kein Überflug höher als 10°.</p>`) +
+    `<p class="klein">Tipp: Speichere unter 📍 einen Ort mit dem Namen „Zuhause“, dann wird immer für dort gerechnet.</p>`;
+  waehleSat(i, true);
+}
+
+// ================= ENTFERNUNG MESSEN =================
+let messAktiv = false, messPunkte = []; const messLayer = L.layerGroup().addTo(map);
+function messStart(){ messAktiv = true; messPunkte = []; messLayer.clearLayers(); schliesseInfo(); $("messbar").classList.add("show"); messZeig(); }
+function messEnde(){ messAktiv = false; messLayer.clearLayers(); $("messbar").classList.remove("show"); }
+function messKlick(e){ messPunkte.push(e.latlng); messZeig(); }
+function messZeig(){
+  messLayer.clearLayers(); let km = 0;
+  for(let i=1;i<messPunkte.length;i++) km += messPunkte[i-1].distanceTo(messPunkte[i])/1000;
+  if(messPunkte.length>1) L.polyline(messPunkte, {color:"#f5c542", weight:3, dashArray:"2 7", interactive:false}).addTo(messLayer);
+  messPunkte.forEach(p => L.circleMarker(p, {radius:5, color:"#000", weight:1, fillColor:"#f5c542", fillOpacity:1, interactive:false}).addTo(messLayer));
+  $("messText").textContent = messPunkte.length<2 ? (messPunkte.length ? "Nächsten Punkt antippen" : "Ersten Punkt auf der Karte antippen") : `${fmt(km, km<10?2:km<100?1:0)} km Luftlinie`;
+}
+$("messZurueck").addEventListener("click", () => { messPunkte.pop(); messZeig(); });
+$("messFertig").addEventListener("click", messEnde);
+
+// ================= WERKZEUGE & LINK TEILEN =================
+$("werkMenu").innerHTML = '<div class="mt">Werkzeuge</div><button data-w="mess">📏 Entfernung messen</button><button data-w="teilen">🔗 Link zu dieser Ansicht teilen</button>';
+$("werkBtn").addEventListener("click", e => { e.stopPropagation(); const zu=!$("werkMenu").classList.contains("show"); schliesseMenus(); if(zu) $("werkMenu").classList.add("show"); });
+$("werkMenu").addEventListener("click", async e => {
+  const b = e.target.closest("[data-w]"); if(!b) return; schliesseMenus();
+  if(b.dataset.w==="mess") return messStart();
+  const c = map.getCenter(), an = Object.keys(gruppe).filter(l=>ebenen[l]).join(",");
+  const link = `${location.origin}${location.pathname}#k=${c.lat.toFixed(4)},${c.lng.toFixed(4)},${map.getZoom()}&e=${an}`;
+  try{ if(navigator.share){ await navigator.share({title:"Kompass Karte", url:link}); return; } }catch(err){ if(err && err.name==="AbortError") return; }
+  try{ await navigator.clipboard.writeText(link); zeigeHinweis("Link kopiert – jetzt einfügen und verschicken", 4000); }
+  catch(err){ zeigeHinweis(link, 12000); }
+});
+
 // ---------- Start/Stopp je Ebene ----------
-const STARTE = {flug:()=>{ ladeFlieger(); clearInterval(flugTick); flugTick=setInterval(bewegeFlieger, 1000); }, schiff:ladeSchiffe, sat:starteSat, cam:ladeCams, blitz:ladeBlitzer, orte:ladeOrte, regen:ladeRegen, ereignis:ladeEreignisse, feuer:ladeFeuer};
+const STARTE = {flug:()=>{ ladeFlieger(); clearInterval(flugTick); flugTick=setInterval(bewegeFlieger, 1000); }, schiff:ladeSchiffe, sat:starteSat, cam:ladeCams, blitz:ladeBlitzer, orte:ladeOrte, regen:ladeRegen, ereignis:ladeEreignisse, feuer:ladeFeuer,
+  mil:ladeMil, verkehr:ladeVerkehr, tanken:ladeTanken, laden:ladeLaden, warn:ladeWarn, pegel:ladePegel, wetter:()=>ladeRaster("wetter"), luft:()=>ladeRaster("luft"), nacht:zeichneNacht, aurora:ladeAurora, start:ladeStarts};
 const STOPPE = {flug:()=>{ clearTimeout(flugTimer); clearInterval(flugTick); gruppe.flug.clearLayers(); flieger.clear(); versteckeHinweis(); },
   schiff:()=>{ clearTimeout(schiffTimer); gruppe.schiff.clearLayers(); schiffMarker.clear(); }, sat:stoppeSat,
   cam:()=>{ clearTimeout(camTimer); gruppe.cam.clearLayers(); camDaten.clear(); },
@@ -1076,7 +1567,18 @@ const STOPPE = {flug:()=>{ clearTimeout(flugTimer); clearInterval(flugTick); gru
   orte:()=>{ clearTimeout(orteTimer); gruppe.orte.clearLayers(); orteDaten.clear(); orteGeladen=[]; },
   regen:()=>{ clearTimeout(regenTimer); gruppe.regen.clearLayers(); regenLayer=null; },
   ereignis:()=>{ clearTimeout(ereignisTimer); gruppe.ereignis.clearLayers(); ereignisDaten.clear(); },
-  feuer:()=>{ clearTimeout(feuerTimer); gruppe.feuer.clearLayers(); }};
+  feuer:()=>{ clearTimeout(feuerTimer); gruppe.feuer.clearLayers(); },
+  mil:()=>{ clearTimeout(milTimer); gruppe.mil.clearLayers(); milDaten.clear(); },
+  verkehr:()=>{ clearTimeout(verkehrTimer); gruppe.verkehr.clearLayers(); },
+  tanken:()=>{ clearTimeout(tankTimer); gruppe.tanken.clearLayers(); tankDaten.clear(); tankLetzt=""; },
+  laden:()=>{ clearTimeout(ladeTimer); gruppe.laden.clearLayers(); ladeDaten.clear(); ladeGeladen=[]; },
+  warn:()=>{ gruppe.warn.clearLayers(); },
+  pegel:()=>{ clearTimeout(pegelTimer); gruppe.pegel.clearLayers(); pegelDaten.clear(); },
+  wetter:()=>{ clearTimeout(rasterTimer.wetter); gruppe.wetter.clearLayers(); },
+  luft:()=>{ clearTimeout(rasterTimer.luft); gruppe.luft.clearLayers(); },
+  nacht:()=>{ clearTimeout(nachtTimer); gruppe.nacht.clearLayers(); },
+  aurora:()=>{ clearTimeout(auroraTimer); gruppe.aurora.clearLayers(); },
+  start:()=>{ clearTimeout(startTimer); clearInterval(startTick); gruppe.start.clearLayers(); }};
 
 // Seite im Hintergrund: Abrufe pausieren
 document.addEventListener("visibilitychange", () => {
@@ -1085,11 +1587,12 @@ document.addEventListener("visibilitychange", () => {
 });
 
 // ---------- Einstellungen ----------
-$("infoBtn").addEventListener("click", () => { $("windyKey").value = store.get("windy",""); $("starlink").checked = starlink; $("dlg").classList.add("show"); });
+$("infoBtn").addEventListener("click", () => { $("windyKey").value = store.get("windy",""); $("tkKey").value = store.get("tk",""); $("spritWahl").value = store.get("sprit","diesel"); $("starlink").checked = starlink; $("dlg").classList.add("show"); });
 $("dlgZu").addEventListener("click", () => $("dlg").classList.remove("show"));
 $("dlg").addEventListener("click", e => { if(e.target.id==="dlg") $("dlg").classList.remove("show"); });
 $("dlgOk").addEventListener("click", async () => {
   store.set("windy", $("windyKey").value.trim());
+  { const k=$("tkKey").value.trim(), sp=$("spritWahl").value, neu = k!==store.get("tk","") || sp!==store.get("sprit","diesel"); store.set("tk", k); store.set("sprit", sp); if(neu){ tankLetzt=""; if(ebenen.tanken) ladeTanken(); else if(k) setEbene("tanken", true); } }
   const sl = $("starlink").checked;
   $("dlg").classList.remove("show");
   if(sl!==starlink){ starlink=sl; store.set("starlink", sl); if(sl && satLib){ zeigeHinweis("Starlink wird geladen …", 3000); await ladeStarlink(); } if(ebenen.sat) zeichneSats(true); }

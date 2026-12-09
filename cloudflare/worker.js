@@ -67,6 +67,28 @@ export default {
       return fehler("Suche gerade nicht möglich", 502);
     }
 
+    // ---- Militärflugzeuge weltweit: /v2/mil
+    if (url.pathname === "/v2/mil") {
+      for (const q of FLUG.slice(0, 2)) {
+        try {
+          const a = await fetch(`${q}/v2/mil`, { headers: { "User-Agent": "kompass-karte" }, cf: { cacheTtl: 30 } });
+          if (a.ok) return new Response(a.body, { headers: { ...kopf, "Cache-Control": "public, max-age=30", "X-Quelle": new URL(q).host } });
+        } catch (e) { /* nächste Quelle */ }
+      }
+      return fehler("Militär-Daten gerade nicht erreichbar", 502);
+    }
+
+    // ---- Flugweg eines Flugzeugs (OpenSky): /v2/spur/<hex>
+    const sp = url.pathname.match(/^\/v2\/spur\/([0-9a-fA-F]{6})$/);
+    if (sp) {
+      const t = await openskyToken(env);
+      const a = await fetch(`https://opensky-network.org/api/tracks/all?icao24=${sp[1].toLowerCase()}&time=0`, {
+        headers: t ? { Authorization: `Bearer ${t}` } : {}, cf: { cacheTtl: 60, cacheEverything: true },
+      });
+      if (!a.ok) return fehler("kein Flugweg verfügbar", a.status === 404 ? 404 : 502);
+      return new Response(a.body, { headers: { ...kopf, "Cache-Control": "public, max-age=60" } });
+    }
+
     // ---- Alle Flugzeuge der Welt (OpenSky): /v2/welt
     if (url.pathname === "/v2/welt") {
       const t = await openskyToken(env);
