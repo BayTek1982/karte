@@ -171,6 +171,10 @@ body.tv .top,body.tv .ebenen,body.tv .info,body.tv .regenbar,body.tv .messbar,bo
 .ac{width:22px;height:22px;display:grid;place-items:center;transition:transform .9s linear}
 .ac svg{width:22px;height:22px;filter:drop-shadow(0 1px 1px rgba(0,0,0,.6))}
 .ac.sel svg{filter:drop-shadow(0 0 4px #fff)}
+.ac.art-heli .rotor{transform-origin:12px 8.6px;animation:rotor .35s linear infinite}
+@keyframes rotor{to{transform:rotate(360deg)}}
+.ac.art-mil svg{filter:drop-shadow(0 0 2px #a4c639) drop-shadow(0 1px 1px rgba(0,0,0,.7))}
+.milstern{position:absolute;right:-4px;top:-5px;font-size:10px;line-height:1;color:#fff;background:#3b4a12;border:1px solid #a4c639;border-radius:50%;width:13px;height:13px;display:grid;place-items:center;pointer-events:none}
 .sh svg{width:16px;height:16px;filter:drop-shadow(0 1px 1px rgba(0,0,0,.6))}
 .cam{width:26px;height:26px;border-radius:8px;background:var(--grn);color:#04130c;display:grid;place-items:center;font-size:12px;font-weight:800;font-family:var(--mono);border:2px solid rgba(0,0,0,.35)}
 .cam.viele{background:#0d3b2a;color:var(--grn);border-color:var(--grn)}
@@ -433,10 +437,36 @@ function hoeheFarbe(ft){
   const m = ft*0.3048;
   if(m<1000) return "#ffd166"; if(m<3000) return "#ff9f43"; if(m<6000) return "#f0605d"; if(m<9000) return "#ff5fa2"; return "#b388ff";
 }
+// Flugzeug-Arten erkennen: Hubschrauber, Militär, Segelflieger, Drohne, Ballon, normal
+const HELI_TYP = /^(H\d{2,3}|EC\d{2,3}|AS\d{2,3}|AS3B|AS5[05]|BK17|B06|B47G|B(1|2|4)\d{2}|S76|S92|A1(09|19|39|69|89)|AW\d{2,3}|R22|R44|R66|MD\d{2,3}|NH90|EH10|UH\d{1,2}|H60|H47|H64|MI\d{1,2}|KA\d{2}|TIGR|ALO3|ALO2|LYNX|PUMA|GAZL|EXPL|CH\d{2}|V22)$/;
+function flugArt(d){
+  const t = (d.t||"").toUpperCase(), kat = d.category||"";
+  if(kat==="A7" || HELI_TYP.test(t) || /hubschrauber|helicopter|rotorcraft/i.test(d.desc||"")) return "heli";
+  if((d.dbFlags||0) & 1 || d._mil) return "mil";
+  if(kat==="B1" || /^(GLID|ASK\d*|DG\d+|LS\d+|DISC|VENT|ARCP|NIMB|ASW\d+|ASG\d+|JANU|DUOD)$/.test(t)) return "segel";
+  if(kat==="B6" || t==="UAV") return "drohne";
+  if(kat==="B2" || t==="BALL") return "ballon";
+  if(kat==="A1" || kat==="B4") return "klein";
+  return "jet";
+}
+const ART_NAME = {heli:"Hubschrauber", mil:"Militärflugzeug", segel:"Segelflugzeug", drohne:"Drohne", ballon:"Ballon", klein:"Kleinflugzeug", jet:"Flugzeug"};
+const FORM = {
+  jet:   `<path d="M12 1.5c.8 0 1.3.9 1.3 2v5.6l8.2 4.6v2.2l-8.2-2.4v4.8l2.4 1.8v1.8L12 20.8l-3.7 1.1v-1.8l2.4-1.8v-4.8l-8.2 2.4v-2.2l8.2-4.6V3.5c0-1.1.5-2 1.3-2z"/>`,
+  klein: `<path d="M11.2 2h1.6l.5 6.5 9.2.6v2.3l-9.2.9-.5 6 3.2.8v1.7H8l-.0-1.7 3.2-.8-.5-6-9.2-.9V9.1l9.2-.6z"/>`,
+  mil:   `<path d="M12 1l1.6 4.5.1 4.2 8.3 7.6v2.1l-8.4-3.4-.4 3.3 2.8 2.2V23L12 22l-3.9 1v-1.5l2.8-2.2-.4-3.3L2.1 19.4v-2.1l8.3-7.6.1-4.2z"/>`,
+  segel: `<path d="M11.3 4h1.4l.4 6 10.4.4v1.6l-10.4.6-.4 6.4 2.6.6v1.4H8.7v-1.4l2.6-.6-.4-6.4L.5 12V10.4l10.4-.4z"/>`,
+  drohne:`<path d="M12 9l2 3-2 3-2-3z"/><circle cx="5" cy="5" r="3"/><circle cx="19" cy="5" r="3"/><circle cx="5" cy="19" r="3"/><circle cx="19" cy="19" r="3"/><path d="M6.5 6.5l4 4M17.5 6.5l-4 4M6.5 17.5l4-4M17.5 17.5l-4-4" stroke-width="1.6"/>`,
+  ballon:`<ellipse cx="12" cy="9" rx="7" ry="8"/><path d="M9.5 18h5l-1 3.5h-3z"/>`,
+  heli:  `<ellipse cx="12" cy="9.6" rx="4.3" ry="5.8"/><path d="M11 14.5h2l.3 6.2h2.6v1.6H8.1v-1.6h2.6z"/>`};
 function flugIcon(d, sel){
-  const c = hoeheFarbe(d.alt_baro);
-  return L.divIcon({className:"", iconSize:[22,22], iconAnchor:[11,11],
-    html:`<div class="ac${sel?" sel":""}" style="transform:rotate(${d.track||0}deg)"><svg viewBox="0 0 24 24"><path fill="${c}" stroke="#000" stroke-width=".6" d="M12 1.5c.8 0 1.3.9 1.3 2v5.6l8.2 4.6v2.2l-8.2-2.4v4.8l2.4 1.8v1.8L12 20.8l-3.7 1.1v-1.8l2.4-1.8v-4.8l-8.2 2.4v-2.2l8.2-4.6V3.5c0-1.1.5-2 1.3-2z"/></svg></div>`});
+  const art = flugArt(d), mil = art==="mil" || ((d.dbFlags||0)&1);
+  const c = mil ? (d.alt_baro==="ground" ? "#7d8a5a" : "#a4c639") : hoeheFarbe(d.alt_baro);
+  const rand = mil ? "#1d2b00" : "#000";
+  const gross = art==="mil" || art==="heli" ? 26 : art==="klein" || art==="segel" || art==="drohne" ? 18 : 22;
+  const rotor = art==="heli" ? `<g class="rotor"><path d="M12 8.6L2 6.2M12 8.6l10-2.4M12 8.6l-2.4 10M12 8.6l2.4-10" stroke="${mil?"#1d2b00":"#111"}" stroke-width="1.3" stroke-linecap="round" opacity=".85"/><circle cx="12" cy="8.6" r="1.3" fill="#111"/></g>` : "";
+  const abzeichen = mil ? `<span class="milstern">★</span>` : "";
+  return L.divIcon({className:"", iconSize:[gross,gross], iconAnchor:[gross/2,gross/2],
+    html:`<div class="ac art-${art}${sel?" sel":""}" style="width:${gross}px;height:${gross}px;transform:rotate(${art==="ballon"||art==="drohne"?0:(d.track||0)}deg)"><svg viewBox="0 0 24 24" style="width:${gross}px;height:${gross}px"><g fill="${c}" stroke="${rand}" stroke-width="${mil?.9:.6}">${FORM[art]}</g>${rotor}</svg></div>${abzeichen}`});
 }
 function radiusNm(){
   const c = map.getCenter(), b = map.getBounds();
@@ -476,12 +506,12 @@ async function ladeFlieger(){
       let f = flieger.get(d.hex);
       const sel = auswahl && auswahl.l==="flug" && auswahl.id===d.hex;
       if(!f){
-        const m = L.marker([d.lat,d.lon], {icon:flugIcon(d, sel), keyboard:false}).addTo(gruppe.flug);
+        const m = L.marker([d.lat,d.lon], {icon:flugIcon(d, sel), keyboard:false, zIndexOffset: ({mil:300, heli:200})[flugArt(d)]||0}).addTo(gruppe.flug);
         m.on("click", ev => { L.DomEvent.stopPropagation(ev); waehleFlug(d.hex); });
         f = {m, d, t:jetzt, la:d.lat, lo:d.lon};
         flieger.set(d.hex, f);
       }else{
-        const altFarbe = hoeheFarbe(f.d.alt_baro), neuFarbe = hoeheFarbe(d.alt_baro);
+        const altFarbe = hoeheFarbe(f.d.alt_baro)+flugArt(f.d), neuFarbe = hoeheFarbe(d.alt_baro)+flugArt(d);
         f.d = d; f.t = jetzt; f.la = d.lat; f.lo = d.lon;
         f.m.setLatLng([d.lat,d.lon]);
         if(altFarbe!==neuFarbe) f.m.setIcon(flugIcon(d, sel));
@@ -589,7 +619,7 @@ function waehleFlug(hex, nurAktualisieren){
   const notfall = d.emergency && d.emergency!=="none" ? `<p class="klein" style="color:var(--red);font-weight:700">⚠ Notfall gemeldet: ${esc(d.emergency)}</p>` : "";
   const name = (d.flight||"").trim() || d.r || d.hex.toUpperCase();
   const foto = fotoCache.has(hex) && fotoCache.get(hex)===undefined ? `<div class="fotoplatz">Foto wird gesucht …</div>` : fotoHtml(hex, () => waehleFlug(hex, true));
-  zeigeInfo("flug", hex, kopf("Flugzeug", name) + foto + notfall + `<div class="werte">
+  zeigeInfo("flug", hex, kopf(ART_NAME[flugArt(d)], name) + foto + notfall + `<div class="werte">
     ${wert("Höhe", hoehe)}${wert("Tempo", d.gs!=null ? fmt(d.gs*1.852)+" km/h" : "–")}
     ${wert("Kurs", d.track!=null ? fmt(d.track)+"°" : "–")}${wert("Steigen/Sinken", d.baro_rate!=null ? fmt(d.baro_rate*0.00508,1)+" m/s" : "–")}
     ${wert("Kennzeichen", d.r||"–")}${wert("Typ", d.t||"–")}
@@ -1221,8 +1251,9 @@ async function ladeMil(){
       if(d.lat==null || d.lon==null) continue; n++;
       if(!b.contains([d.lat,d.lon])) continue;
       milDaten.set(d.hex, d);
-      const m = L.marker([d.lat,d.lon], {keyboard:false, icon:L.divIcon({className:"", iconSize:[22,22], iconAnchor:[11,11],
-        html:`<div class="ac" style="transform:rotate(${d.track||0}deg)"><svg viewBox="0 0 24 24"><path fill="#a4c639" stroke="#1d2b00" stroke-width=".9" d="M12 1.5c.8 0 1.3.9 1.3 2v5.6l8.2 4.6v2.2l-8.2-2.4v4.8l2.4 1.8v1.8L12 20.8l-3.7 1.1v-1.8l2.4-1.8v-4.8l-8.2 2.4v-2.2l8.2-4.6V3.5c0-1.1.5-2 1.3-2z"/></svg></div>`})});
+      if(ebenen.flug && flieger.has(d.hex)) continue; // schon in der Flugzeug-Ebene zu sehen
+      d._mil = true;
+      const m = L.marker([d.lat,d.lon], {keyboard:false, zIndexOffset:300, icon:flugIcon(d, false)});
       m.on("click", ev => { L.DomEvent.stopPropagation(ev); zeigeMil(d.hex); });
       m.addTo(gruppe.mil);
     }
@@ -1235,7 +1266,7 @@ function zeigeMil(hex){
   const d = milDaten.get(hex); if(!d) return;
   const boden = d.alt_baro==="ground";
   const foto = fotoCache.has(hex) && fotoCache.get(hex)===undefined ? `<div class="fotoplatz">Foto wird gesucht …</div>` : fotoHtml(hex, () => zeigeMil(hex));
-  zeigeInfo("mil", hex, kopf("Militärflugzeug", (d.flight||"").trim() || d.r || hex.toUpperCase()) + foto + `<div class="werte">
+  zeigeInfo("mil", hex, kopf(flugArt(d)==="heli" ? "Militär-Hubschrauber" : "Militärflugzeug", (d.flight||"").trim() || d.r || hex.toUpperCase()) + foto + `<div class="werte">
     ${wert("Höhe", boden ? "am Boden" : (d.alt_baro!=null ? fmt(d.alt_baro*0.3048)+" m" : "–"))}${wert("Tempo", d.gs!=null ? fmt(d.gs*1.852)+" km/h" : "–")}
     ${wert("Kennzeichen", d.r||"–")}${wert("Typ", d.t||"–")}
     ${d.desc ? wert("Modell", d.desc, true) : ""}${d.ownOp ? wert("Betreiber", d.ownOp, true) : ""}
