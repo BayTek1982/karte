@@ -71,6 +71,12 @@ body.sat .leaflet-tile-pane{filter:none}
 .rw small{font-weight:500;font-size:10px;opacity:.85}
 .messbar{position:fixed;z-index:1150;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 14px);display:none;align-items:center;gap:8px;background:var(--card);border:1px solid var(--gold);border-radius:14px;padding:6px 6px 6px 14px;box-shadow:0 8px 30px rgba(0,0,0,.4);max-width:calc(100% - 20px)}
 .messbar.show{display:flex}
+.regenbar{position:fixed;z-index:1100;left:10px;bottom:calc(env(safe-area-inset-bottom) + 14px);display:none;align-items:center;gap:8px;background:var(--glass);border:1px solid var(--line);border-radius:12px;padding:5px 10px 5px 5px;font-family:var(--mono);font-size:.8rem}
+.regenbar.show{display:flex}
+.tage{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.tage div{background:var(--card2);border:1px solid var(--line);border-radius:9px;padding:5px 2px;display:flex;flex-direction:column;align-items:center;gap:1px;font-family:var(--mono)}
+.tage small{font-size:.62rem;color:var(--mut);white-space:nowrap}.tage b{font-size:.85rem}.tage span{font-size:1.05rem}
+body.tv .top,body.tv .ebenen,body.tv .info,body.tv .regenbar,body.tv .messbar,body.tv .suche,body.tv .menu,body.tv .leaflet-control-zoom{display:none!important}
 .messbar b{font-family:var(--mono);font-size:.9rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .favneu{display:flex;gap:6px;padding:6px}
 .favneu input{flex:1;font:16px var(--sans);padding:8px 10px;border-radius:9px;border:1px solid var(--line);background:var(--card2);color:var(--txt);min-width:0}
@@ -189,6 +195,7 @@ body.sat .leaflet-tile-pane{filter:none}
 <div class="menu" id="themeMenu"></div>
 <div class="menu" id="artMenu"></div>
 <div class="menu" id="werkMenu"></div>
+<div class="regenbar" id="regenbar"><button class="knopf" id="filmBtn" style="min-height:34px">▶ Film</button><span id="filmZeit"></span></div>
 <div class="messbar" id="messbar"><b id="messText"></b><button class="knopf" id="messZurueck">↩ Zurück</button><button class="knopf haupt" id="messFertig">Fertig</button></div>
 <div class="suche" id="suche" role="search"><input id="sucheFeld" type="search" placeholder="Ort, Flugnummer (z. B. LH123) oder Schiff" autocomplete="off" enterkeyhint="search"><div class="treffer" id="treffer"></div></div>
 <div class="gross" id="gross" role="dialog" aria-modal="true" aria-label="Webcam groß"></div>
@@ -208,20 +215,27 @@ body.sat .leaflet-tile-pane{filter:none}
     <button class="eb" data-l="verkehr" style="--f:var(--gold)"><span class="k"><i></i>Stau &amp; Baustellen</span><span class="n" id="n-verkehr">–</span></button>
     <button class="eb" data-l="tanken" style="--f:var(--grn)"><span class="k"><i></i>Spritpreise</span><span class="n" id="n-tanken">–</span></button>
     <button class="eb" data-l="laden" style="--f:var(--grn)"><span class="k"><i></i>Ladesäulen</span><span class="n" id="n-laden">–</span></button>
+    <button class="eb" data-l="zug" style="--f:var(--red)"><span class="k"><i></i>Züge</span><span class="n" id="n-zug">–</span></button>
+    <button class="eb" data-l="park" style="--f:var(--blue)"><span class="k"><i></i>Parkhäuser</span><span class="n" id="n-park">–</span></button>
     <button class="eb" data-l="blitz" style="--f:var(--red)"><span class="k"><i></i>Blitzer</span><span class="n" id="n-blitz">–</span></button>
     <button class="eb" data-l="orte" style="--f:var(--gold)"><span class="k" title="Flughäfen, Häfen und Kraftwerke"><i></i>Flughäfen &amp; Co.</span><span class="n" id="n-orte">–</span></button>
     <div class="gt">Wetter &amp; Natur</div>
     <button class="eb" data-l="regen" style="--f:#4cd6ff"><span class="k"><i></i>Regen</span><span class="n" id="n-regen">–</span></button>
     <button class="eb" data-l="warn" style="--f:var(--gold)"><span class="k"><i></i>Unwetter</span><span class="n" id="n-warn">–</span></button>
+    <button class="eb" data-l="gewitter" style="--f:#ffd84c"><span class="k"><i></i>Gewitter</span><span class="n" id="n-gewitter">–</span></button>
     <button class="eb" data-l="wetter" style="--f:#4cb8ff"><span class="k"><i></i>Temperatur &amp; Wind</span><span class="n" id="n-wetter">–</span></button>
     <button class="eb" data-l="luft" style="--f:#50ccaa"><span class="k"><i></i>Luftqualität</span><span class="n" id="n-luft">–</span></button>
     <button class="eb" data-l="pegel" style="--f:var(--blue)"><span class="k"><i></i>Pegelstände</span><span class="n" id="n-pegel">–</span></button>
     <button class="eb" data-l="ereignis" style="--f:#ff5fa2"><span class="k"><i></i>Ereignisse</span><span class="n" id="n-ereignis">–</span></button>
     <button class="eb" data-l="feuer" style="--f:#ff6b35"><span class="k"><i></i>Brände</span><span class="n" id="n-feuer">–</span></button>
+    <button class="eb" data-l="schnee" style="--f:#7cc4ff"><span class="k"><i></i>Schneehöhe</span><span class="n" id="n-schnee">–</span></button>
+    <button class="eb" data-l="meer" style="--f:#4cb8ff"><span class="k"><i></i>Wellen &amp; Wasser</span><span class="n" id="n-meer">–</span></button>
     <div class="gt">Himmel</div>
     <button class="eb" data-l="nacht" style="--f:#8a96a8"><span class="k"><i></i>Tag &amp; Nacht</span><span class="n" id="n-nacht">–</span></button>
     <button class="eb" data-l="aurora" style="--f:#3dff8f"><span class="k"><i></i>Polarlicht</span><span class="n" id="n-aurora">–</span></button>
     <button class="eb" data-l="start" style="--f:#ff5fa2"><span class="k"><i></i>Raketenstarts</span><span class="n" id="n-start">–</span></button>
+    <div class="gt">Entdecken</div>
+    <button class="eb" data-l="wiki" style="--f:#c9d1d9"><span class="k"><i></i>Wikipedia</span><span class="n" id="n-wiki">–</span></button>
   </div>
 
 <div class="dlg" id="dlg" role="dialog" aria-modal="true" aria-labelledby="dlgT">
@@ -236,6 +250,9 @@ body.sat .leaflet-tile-pane{filter:none}
     <label for="spritWahl">Sorte für die Preisschilder</label>
     <select id="spritWahl"><option value="diesel">Diesel</option><option value="e5">Super E5</option><option value="e10">Super E10</option></select>
     <p class="klein">Schlüssel holen: <a href="https://creativecommons.tankerkoenig.de" target="_blank" rel="noopener">creativecommons.tankerkoenig.de</a></p>
+    <h4>Benachrichtigungen</h4>
+    <p><label style="display:flex;gap:10px;align-items:center;color:var(--txt);margin:0"><input type="checkbox" id="benach" style="width:22px;height:22px"> Melden, wenn die ISS gleich sichtbar ist oder es eine Wetterwarnung für „Zuhause“ gibt</label></p>
+    <p class="klein">Dafür unter 📍 einen Ort mit dem Namen „Zuhause“ speichern. Funktioniert nur, solange die Karte geöffnet ist. Für die ISS muss die Ebene „Satelliten“ an sein.</p>
     <h4>Webcams (Windy)</h4>
     <p>Für Webcams brauchst du einen kostenlosen Schlüssel von Windy. Er wird nur auf diesem Gerät gespeichert.</p>
     <label for="windyKey">Windy-Schlüssel</label>
@@ -257,6 +274,8 @@ body.sat .leaflet-tile-pane{filter:none}
       <li>Stau, Baustellen, Sperrungen: <a href="https://www.autobahn.de" target="_blank" rel="noopener">Die Autobahn GmbH des Bundes</a> · Spritpreise: <a href="https://creativecommons.tankerkoenig.de" target="_blank" rel="noopener">Tankerkönig</a> (CC BY 4.0) · Ladesäulen: OpenStreetMap</li>
       <li>Unwetterwarnungen: <a href="https://www.dwd.de" target="_blank" rel="noopener">Deutscher Wetterdienst</a> · Pegel: <a href="https://www.pegelonline.wsv.de" target="_blank" rel="noopener">PEGELONLINE</a> · Temperatur, Wind, Luftqualität: <a href="https://open-meteo.com" target="_blank" rel="noopener">Open-Meteo</a></li>
       <li>Polarlicht: <a href="https://www.swpc.noaa.gov" target="_blank" rel="noopener">NOAA SWPC</a> · Raketenstarts: <a href="https://thespacedevs.com" target="_blank" rel="noopener">The Space Devs</a> · Militärflugzeuge: adsb.lol</li>
+      <li>Züge: Deutsche Bahn über <a href="https://v6.db.transport.rest" target="_blank" rel="noopener">db.transport.rest</a> · Parkhäuser: <a href="https://parkendd.de" target="_blank" rel="noopener">ParkAPI</a> · Flugrouten: <a href="https://www.adsbdb.com" target="_blank" rel="noopener">adsbdb</a></li>
+      <li>Wikipedia-Orte: <a href="https://de.wikipedia.org" target="_blank" rel="noopener">Wikipedia</a> (CC BY-SA) · Länder: <a href="https://restcountries.com" target="_blank" rel="noopener">REST Countries</a> · Gewitter, Schnee, Meer: Open-Meteo</li>
       <li>Blitzer: feste Anlagen aus <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> (ODbL) über die Overpass-Schnittstelle</li>
       <li>Karte: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>-Mitwirkende · Satellitenbilder: © Esri, Maxar, Earthstar Geographics</li>
     </ul>
@@ -395,8 +414,8 @@ function zeigeInfo(l, id, html, farbe){
   i.querySelector(".zu").addEventListener("click", schliesseInfo);
 }
 function schliesseInfo(){ const alt=auswahl; auswahl=null; $("info").classList.remove("show"); if(alt&&alt.l==="flug") markiereFlug(alt.id,false); bahn.clearLayers(); }
-map.on("click", e => { if(messAktiv) return messKlick(e); schliesseInfo(); if(ebenen.warn) warnInfo(e.latlng); });
-document.addEventListener("keydown", e => { if(e.key==="Escape"){ $("gross").classList.remove("show"); $("gross").innerHTML=""; schliesseInfo(); schliesseMenus(); $("dlg").classList.remove("show"); } });
+map.on("click", e => { if(tvAn) return tvEnde(); if(messAktiv) return messKlick(e); schliesseInfo(); if(ebenen.warn) warnInfo(e.latlng); });
+document.addEventListener("keydown", e => { if(e.key==="Escape"){ if(tvAn) tvEnde(); $("gross").classList.remove("show"); $("gross").innerHTML=""; schliesseInfo(); schliesseMenus(); $("dlg").classList.remove("show"); } });
 const kopf = (typ, titel) => `<div class="kopf"><div style="min-width:0"><div class="typ">${esc(typ)}</div><h2>${esc(titel)}</h2></div><button class="zu" aria-label="Schließen">✕</button></div>`;
 const wert = (label, w, breit) => `<div class="wert${breit?" breit":""}"><b>${esc(w)}</b><span>${esc(label)}</span></div>`;
 
@@ -572,7 +591,7 @@ function waehleFlug(hex, nurAktualisieren){
     ${d.desc ? wert("Modell", d.desc, true) : ""}${d.ownOp ? wert("Betreiber", d.ownOp, true) : ""}
     ${wert("Transponder", "#"+d.hex.toUpperCase())}${wert("Squawk", d.squawk||"–")}
   </div>
-  <div class="links"><a href="https://adsb.lol/?icao=${encodeURIComponent(d.hex)}" target="_blank" rel="noopener">Ganzer Flugweg</a>${(d.flight||"").trim()?`<a href="https://www.flightradar24.com/data/flights/${encodeURIComponent(d.flight.trim().toLowerCase())}" target="_blank" rel="noopener">Flug-Infos</a>`:""}</div>
+  ${routeHtml(d)}<div class="links"><button class="knopf" data-folge="1">${folgeHex===hex ? "🎯 Verfolgung beenden" : "🎯 Verfolgen"}</button><a href="https://adsb.lol/?icao=${encodeURIComponent(d.hex)}" target="_blank" rel="noopener">Ganzer Flugweg</a>${(d.flight||"").trim()?`<a href="https://www.flightradar24.com/data/flights/${encodeURIComponent(d.flight.trim().toLowerCase())}" target="_blank" rel="noopener">Flug-Infos</a>`:""}</div>
   <p class="klein">Quelle: ${esc(flugQuelle)} · Farbe zeigt die Höhe (gelb niedrig → lila hoch) · Orange Linie: der Flugweg${d.dbFlags&1?" · Militärflugzeug":""}</p>`, "var(--orange)");
 }
 map.on("moveend", () => { if(ebenen.flug){ clearTimeout(flugMoveT); flugMoveT=setTimeout(() => (map.getZoom()<5 && welt && Date.now()-weltZeit<60000 && flugModus==="welt") ? zeichneWelt() : ladeFlieger(), 600); } });
@@ -967,7 +986,9 @@ function zeigeOrt(key){
   else werte = (t.operator ? wert("Betreiber", t.operator, true) : "") + wert("Art", "Hafen", true);
   zeigeInfo("orte", key, kopf(({flughafen:"Flughafen", hafen:"Hafen", kraftwerk:"Kraftwerk"})[art], name) + `<div class="werte">${werte}</div>
   <div class="links">${t.website?`<a href="${esc(t.website)}" target="_blank" rel="noopener">Webseite</a>`:""}${t.wikipedia?`<a href="https://de.wikipedia.org/wiki/${encodeURIComponent(t.wikipedia.replace(/^de:/,""))}" target="_blank" rel="noopener">Wikipedia</a>`:""}<a href="https://www.openstreetmap.org/${o.typ}/${o.id}" target="_blank" rel="noopener">OpenStreetMap</a></div>
+  ${art==="flughafen" && FLUG_VERMITTLER ? `<div class="links"><button class="knopf" id="apBtn">🛬 Was landet und startet gerade?</button></div><div id="apListe"></div>` : ""}
   <p class="klein">Daten aus OpenStreetMap. Kleine Solar- und Biogasanlagen sind ausgeblendet.</p>`, "var(--gold)");
+  { const ab = $("apBtn"); if(ab) ab.onclick = () => flughafenVerkehr(o); }
 }
 let orteMoveT = 0;
 map.on("moveend", () => { if(ebenen.orte){ clearTimeout(orteMoveT); orteMoveT=setTimeout(ladeOrte, 900); } });
@@ -988,7 +1009,7 @@ async function ladeRegen(){
       attribution:'Regen: <a href="https://www.rainviewer.com">RainViewer</a>'});
     neu.addTo(gruppe.regen);
     if(regenLayer) setTimeout((alt=>()=>gruppe.regen.removeLayer(alt))(regenLayer), 1500);
-    regenLayer = neu;
+    regenLayer = neu; $("regenbar").classList.add("show");
     $("n-regen").textContent = new Date(f.time*1000).toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"});
   }catch(e){ $("n-regen").textContent="Fehler"; }
   regenTimer = setTimeout(ladeRegen, 10*60000);
@@ -1545,11 +1566,13 @@ $("messZurueck").addEventListener("click", () => { messPunkte.pop(); messZeig();
 $("messFertig").addEventListener("click", messEnde);
 
 // ================= WERKZEUGE & LINK TEILEN =================
-$("werkMenu").innerHTML = '<div class="mt">Werkzeuge</div><button data-w="mess">📏 Entfernung messen</button><button data-w="teilen">🔗 Link zu dieser Ansicht teilen</button>';
+const werk = {};
+$("werkMenu").innerHTML = '<div class="mt">Werkzeuge</div><button data-w="mess">📏 Entfernung messen</button><button data-w="punkt">ℹ️ Wetter &amp; Infos zur Kartenmitte</button><button data-w="sat">🔭 Sichtbare Satelliten heute</button><button data-w="all">👩‍🚀 Wer ist gerade im All?</button><button data-w="tv">📺 Fernseh-Modus</button><button data-w="teilen">🔗 Link zu dieser Ansicht teilen</button>';
 $("werkBtn").addEventListener("click", e => { e.stopPropagation(); const zu=!$("werkMenu").classList.contains("show"); schliesseMenus(); if(zu) $("werkMenu").classList.add("show"); });
 $("werkMenu").addEventListener("click", async e => {
   const b = e.target.closest("[data-w]"); if(!b) return; schliesseMenus();
   if(b.dataset.w==="mess") return messStart();
+  if(werk[b.dataset.w]) return werk[b.dataset.w]();
   const c = map.getCenter(), an = Object.keys(gruppe).filter(l=>ebenen[l]).join(",");
   const link = `${location.origin}${location.pathname}#k=${c.lat.toFixed(4)},${c.lng.toFixed(4)},${map.getZoom()}&e=${an}`;
   try{ if(navigator.share){ await navigator.share({title:"Kompass Karte", url:link}); return; } }catch(err){ if(err && err.name==="AbortError") return; }
@@ -1557,15 +1580,312 @@ $("werkMenu").addEventListener("click", async e => {
   catch(err){ zeigeHinweis(link, 12000); }
 });
 
+
+// ================= ZWEITE AUSBAUSTUFE =================
+function wetterText(c){ return c==null?["–",""]:c===0?["klar","☀️"]:c<=2?["heiter","🌤️"]:c===3?["bedeckt","☁️"]:c<=48?["Nebel","🌫️"]:c<=57?["Nieselregen","🌦️"]:c<=67?["Regen","🌧️"]:c<=77?["Schnee","🌨️"]:c<=82?["Regenschauer","🌦️"]:c<=86?["Schneeschauer","🌨️"]:["Gewitter","⛈️"]; }
+function mondPhase(t){ const p = (((t-947182440000)/86400000)%29.530588853+29.530588853)%29.530588853/29.530588853;
+  const i = Math.round(p*8)%8; return [["Neumond","🌑"],["zunehmende Sichel","🌒"],["erstes Viertel","🌓"],["zunehmender Mond","🌔"],["Vollmond","🌕"],["abnehmender Mond","🌖"],["letztes Viertel","🌗"],["abnehmende Sichel","🌘"]][i]; }
+function zuhause(){ return favoriten.find(f => /zuhause|daheim|home/i.test(f.n)) || null; }
+
+// ---------- Flugroute (von – nach) ----------
+const routeCache = new Map();
+function routeHtml(d){
+  const cs = (d.flight||"").trim(); if(!cs || /^[A-Z]-?[A-Z0-9]{4}$/.test(cs) && cs.replace("-","")===(d.r||"").replace("-","")) return "";
+  const r = routeCache.get(cs);
+  if(r) return `<div class="werte" style="margin-bottom:6px">${wert("Route"+(r.wer?" · "+r.wer:""), `${r.von} → ${r.nach}`, true)}</div>`;
+  if(!routeCache.has(cs)){
+    routeCache.set(cs, undefined);
+    const lies = j => { const f = j && j.response && j.response.flightroute; if(!f || !f.origin || !f.destination) return null;
+      const ort = a => `${a.municipality||a.name} (${a.iata_code||a.icao_code||"?"})`; return {von:ort(f.origin), nach:ort(f.destination), wer:f.airline&&f.airline.name}; };
+    fetch(`https://api.adsbdb.com/v0/callsign/${encodeURIComponent(cs)}`).then(r=>r.status===404?{}:r.ok?r.json():Promise.reject())
+      .catch(() => FLUG_VERMITTLER ? fetch(`${FLUG_VERMITTLER}/v2/route/${encodeURIComponent(cs)}`).then(r=>r.ok?r.json():{}) : {})
+      .then(j => { routeCache.set(cs, lies(j)); if(auswahl && auswahl.l==="flug" && auswahl.id===d.hex) waehleFlug(d.hex, true); }).catch(()=>routeCache.set(cs, null));
+  }
+  return "";
+}
+
+// ---------- Flugzeug verfolgen ----------
+let folgeHex = null;
+$("info").addEventListener("click", e => { if(!e.target.closest("[data-folge]") || !auswahl || auswahl.l!=="flug") return;
+  folgeHex = folgeHex===auswahl.id ? null : auswahl.id; if(folgeHex){ const f=flieger.get(folgeHex); if(f) map.panTo(f.m.getLatLng()); } waehleFlug(auswahl.id, true); });
+setInterval(() => { if(!folgeHex) return;
+  if(!(auswahl && auswahl.l==="flug" && auswahl.id===folgeHex) || !flieger.has(folgeHex)){ folgeHex = null; return; }
+  const p = flieger.get(folgeHex).m.getLatLng(); if(!map.getBounds().pad(-.3).contains(p)) map.panTo(p, {animate:true, duration:1}); }, 1000);
+map.on("dragstart", () => { if(folgeHex){ const h=folgeHex; folgeHex=null; if(auswahl && auswahl.id===h) waehleFlug(h, true); } });
+
+// ---------- Flughafen: was landet und startet gerade? ----------
+async function flughafenVerkehr(o){
+  const box = $("apListe"); if(!box) return;
+  box.innerHTML = `<p class="klein">Wird geladen …</p>`;
+  try{
+    const r = await fetch(`${FLUG_VERMITTLER}/v2/point/${o.la.toFixed(3)}/${o.lo.toFixed(3)}/30`); if(!r.ok) throw 0;
+    const ac = ((await r.json()).ac||[]).filter(d=>d.lat!=null);
+    const name = d => esc((d.flight||"").trim() || d.r || d.hex.toUpperCase()) + (d.t ? ` <small style="color:var(--mut)">${esc(d.t)}</small>` : "");
+    const tief = ac.filter(d => d.alt_baro!=="ground" && d.alt_baro < 12000);
+    const an = tief.filter(d => (d.baro_rate||0) < -250).sort((a,b)=>a.alt_baro-b.alt_baro), ab = tief.filter(d => (d.baro_rate||0) > 250).sort((a,b)=>a.alt_baro-b.alt_baro);
+    const boden = ac.filter(d => d.alt_baro==="ground").length;
+    const liste = (t, l) => `<p style="font-size:.85rem;margin-top:8px"><b>${t} (${l.length})</b>${l.length?"<br>"+l.slice(0,8).map(d=>`${name(d)} · ${fmt(d.alt_baro*0.3048)} m`).join("<br>"):""}</p>`;
+    if($("apListe")) $("apListe").innerHTML = liste("🛬 Im Anflug", an) + liste("🛫 Gerade gestartet", ab) + `<p class="klein">Am Boden mit Signal: ${boden}. Geschätzt aus Höhe und Sinken/Steigen im Umkreis von 55 km – kein offizieller Flugplan.</p>`;
+  }catch(e){ if($("apListe")) $("apListe").innerHTML = `<p class="klein">Gerade nicht verfügbar.</p>`; }
+}
+
+// ---------- Punkt-Info: langes Drücken / Rechtsklick ----------
+function punktMarke(ll){ L.circleMarker(ll, {radius:7, color:"#fff", weight:2, fillColor:"#4cb8ff", fillOpacity:.9, interactive:false}).addTo(bahn); }
+async function punktInfo(ll){
+  const id = ll.lat.toFixed(4)+","+ll.lng.toFixed(4), la = ll.lat, lo = ((ll.lng+540)%360)-180;
+  const zeig = html => { zeigeInfo("punkt", id, html, "#4cb8ff"); punktMarke(ll); };
+  zeig(kopf("Dieser Ort", `${fmt(la,3)}°, ${fmt(lo,3)}°`) + `<p class="klein">Wetter und Infos werden geladen …</p>`);
+  const [w, o] = await Promise.allSettled([
+    holeJSON(`https://api.open-meteo.com/v1/forecast?latitude=${la.toFixed(3)}&longitude=${lo.toFixed(3)}&current=temperature_2m,weather_code,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,sunrise,sunset&timezone=auto&forecast_days=7`, 12000),
+    holeJSON(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=10&accept-language=de&lat=${la}&lon=${lo}`, 10000)]);
+  if(!(auswahl && auswahl.l==="punkt" && auswahl.id===id)) return;
+  const wj = w.status==="fulfilled" ? w.value : null, oj = o.status==="fulfilled" && !o.value.error ? o.value : null;
+  const adr = oj && oj.address || {}, name = oj ? (adr.city||adr.town||adr.village||adr.municipality||adr.county||oj.name||adr.state||adr.country) : null;
+  let land = null; if(adr.country_code){ try{ land = await holeJSON(`https://restcountries.com/v3.1/alpha/${adr.country_code}?fields=name,capital,population,currencies,flags,area,translations,languages`, 8000); if(Array.isArray(land)) land = land[0]; }catch(e){} }
+  if(!(auswahl && auswahl.l==="punkt" && auswahl.id===id)) return;
+  let html = kopf(adr.country ? "Dieser Ort · "+adr.country : "Dieser Ort", name || `${fmt(la,3)}°, ${fmt(lo,3)}°`);
+  if(wj){
+    const c = wj.current||{}, d = wj.daily||{}, [wt, wi] = wetterText(c.weather_code), uhr2 = s => s ? s.slice(11,16) : "–", mond = mondPhase(Date.now());
+    let ortszeit = "–"; try{ ortszeit = new Date().toLocaleTimeString("de-DE", {timeZone:wj.timezone, hour:"2-digit", minute:"2-digit"}); }catch(e){}
+    html += `<div class="werte">${wert("Jetzt", `${wi} ${fmt(c.temperature_2m,1)} °C · ${wt}`, true)}
+      ${wert("Ortszeit", ortszeit+" Uhr")}${wert("Zeitzone", (wj.timezone_abbreviation||"")+" · "+(wj.timezone||"").replace(/_/g," "))}
+      ${wert("Sonnenaufgang", uhr2(d.sunrise&&d.sunrise[0]))}${wert("Sonnenuntergang", uhr2(d.sunset&&d.sunset[0]))}
+      ${wert("Mond", mond[1]+" "+mond[0], true)}</div>
+      <p style="font-size:.85rem;margin:10px 0 4px"><b>Die nächsten 7 Tage</b></p><div class="tage">${(d.time||[]).map((t,i)=>`<div><small>${new Date(t+"T12:00").toLocaleDateString("de-DE",{weekday:"short"})}</small><span>${wetterText(d.weather_code[i])[1]}</span><b>${Math.round(d.temperature_2m_max[i])}°</b><small>${Math.round(d.temperature_2m_min[i])}°</small><small>${d.precipitation_sum[i]>0.1?fmt(d.precipitation_sum[i],1)+" mm":"&nbsp;"}</small></div>`).join("")}</div>`;
+  }
+  if(land){ const cur = Object.values(land.currencies||{})[0];
+    html += `<p style="font-size:.85rem;margin:12px 0 4px"><b>${esc(land.translations&&land.translations.deu&&land.translations.deu.common || land.name.common)}</b></p><div class="werte">
+      ${wert("Hauptstadt", (land.capital||["–"])[0])}${wert("Einwohner", fmt(land.population))}
+      ${wert("Fläche", fmt(land.area)+" km²")}${wert("Währung", cur ? `${cur.name}${cur.symbol?" ("+cur.symbol+")":""}` : "–")}
+      ${wert("Sprachen", Object.values(land.languages||{}).slice(0,4).join(", ")||"–", true)}</div>`; }
+  html += `<p class="klein">Wetter: Open-Meteo · Ort: OpenStreetMap · Land: REST Countries. Tipp: Lange auf die Karte drücken (am PC Rechtsklick) zeigt diese Infos für jeden Punkt.</p>`;
+  zeig(html);
+}
+map.on("contextmenu", e => { if(!messAktiv) punktInfo(e.latlng); });
+
+// ---------- Regenradar als Film ----------
+let filmTimer = 0, filmLayer = [], filmNr = 0;
+function filmStop(){ clearInterval(filmTimer); filmTimer = 0; filmLayer.forEach(f => gruppe.regen.removeLayer(f.l)); filmLayer = []; if(regenLayer) regenLayer.setOpacity(.75); $("filmBtn").textContent = "▶ Film"; $("filmZeit").textContent = ""; }
+async function filmStart(){
+  $("filmBtn").textContent = "lädt …";
+  try{
+    const j = await holeJSON("https://api.rainviewer.com/public/weather-maps.json", 10000);
+    filmLayer = (j.radar.past||[]).map(f => ({t:f.time, l:L.tileLayer(`${j.host}${f.path}/256/{z}/{x}/{y}/2/1_1.png`, {pane:"radar", opacity:0, maxNativeZoom:7, maxZoom:19}).addTo(gruppe.regen)}));
+    if(!filmLayer.length) throw 0;
+    filmNr = 0; $("filmBtn").textContent = "⏸ Stopp";
+    filmTimer = setInterval(() => { if(regenLayer) regenLayer.setOpacity(0);
+      filmLayer.forEach((f,i) => f.l.setOpacity(i===filmNr ? .75 : 0));
+      $("filmZeit").textContent = new Date(filmLayer[filmNr].t*1000).toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"}) + (filmNr===filmLayer.length-1 ? " · jetzt" : "");
+      filmNr = (filmNr+1) % filmLayer.length; }, 700);
+  }catch(e){ filmStop(); zeigeHinweis("Regen-Film gerade nicht verfügbar", 3000); }
+}
+$("filmBtn").addEventListener("click", () => filmTimer ? filmStop() : filmStart());
+
+// ---------- Raster 2: Gewitter, Schnee, Meer (Open-Meteo) ----------
+const R2 = {
+  gewitter: {url:(a,o)=>`https://api.open-meteo.com/v1/forecast?latitude=${a}&longitude=${o}&current=weather_code,precipitation,cape&timezone=auto`, wert:c=>c.weather_code, zeigen:v=>v>=95,
+    farbe:()=>"#ffd84c", text:()=>"⚡ Gewitter", chip:w=>w.length?w.length+" Felder":"keine",
+    info:(c,z)=>kopf("Gewitter gemeldet", "⚡ "+fmt(z[0],2)+"°, "+fmt(z[1],2)+"°")+`<div class="werte">${wert("Niederschlag", fmt(c.precipitation,1)+" mm")}${wert("Gewitter-Energie", fmt(c.cape)+" J/kg")}</div><div class="links"><a href="https://www.lightningmaps.org/#y=${z[0].toFixed(3)};x=${z[1].toFixed(3)};z=8;" target="_blank" rel="noopener">Einzelne Blitze live ansehen</a></div><p class="klein">Zeigt, wo das Wettermodell gerade Gewitter meldet (Open-Meteo). Einzelne Blitze in Echtzeit gibt es bei LightningMaps / Blitzortung.org – deren Daten dürfen nur auf ihrer eigenen Seite gezeigt werden.</p>`},
+  schnee: {url:(a,o)=>`https://api.open-meteo.com/v1/forecast?latitude=${a}&longitude=${o}&current=snow_depth,snowfall,temperature_2m&timezone=auto`, wert:c=>c.snow_depth==null?null:c.snow_depth*100, zeigen:v=>v>=1,
+    farbe:v=>v<10?"#bfe3ff":v<50?"#7cc4ff":v<100?"#3f8cff":"#7b3fe4", text:(c,v)=>`❄ ${Math.round(v)} cm`, chip:w=>w.length?"bis "+Math.round(Math.max(...w))+" cm":"kein Schnee",
+    info:(c,z,v)=>kopf("Schneehöhe", Math.round(v)+" cm")+`<div class="werte">${wert("Neuschnee gerade", fmt(c.snowfall,1)+" cm/h")}${wert("Temperatur", fmt(c.temperature_2m,1)+" °C")}</div><div class="links"><a href="https://www.lawinenwarndienst.bayern.de/" target="_blank" rel="noopener">Lawinenlage Bayern</a><a href="https://avalanche.report/bulletin/latest?lang=de" target="_blank" rel="noopener">Lawinenlage Tirol/Südtirol</a></div><p class="klein">Berechnete Schneehöhe aus dem Wettermodell (Open-Meteo), kein Messwert. Für die Lawinenwarnstufe bitte die amtlichen Seiten nutzen.</p>`},
+  meer: {url:(a,o)=>`https://marine-api.open-meteo.com/v1/marine?latitude=${a}&longitude=${o}&current=wave_height,wave_direction,wave_period,sea_surface_temperature&timezone=auto`, wert:c=>c.wave_height, zeigen:()=>true,
+    farbe:v=>v<.5?"#50ccaa":v<1.5?"#4cb8ff":v<3?"#f5c542":v<5?"#f0605d":"#7d2181", text:(c,v)=>`🌊 ${fmt(v,1)} m${c.sea_surface_temperature!=null?" · "+Math.round(c.sea_surface_temperature)+"°":""}`, chip:w=>w.length?"bis "+fmt(Math.max(...w),1)+" m":"kein Meer",
+    info:(c,z,v)=>kopf("Meer", "Wellen "+fmt(v,1)+" m")+`<div class="werte">${wert("Wassertemperatur", c.sea_surface_temperature!=null?fmt(c.sea_surface_temperature,1)+" °C":"–")}${wert("Wellen alle", c.wave_period!=null?fmt(c.wave_period,1)+" s":"–")}${wert("Wellen aus", ["Nord","Nordost","Ost","Südost","Süd","Südwest","West","Nordwest"][Math.round((c.wave_direction||0)/45)%8], true)}</div><p class="klein">Quelle: Open-Meteo Marine. Berechnete Werte, nicht für die Navigation.</p>`}};
+const r2Timer = {}, r2Abort = {}, r2Move = {};
+async function ladeRaster2(art){
+  clearTimeout(r2Timer[art]); if(!ebenen[art]) return; const cfg = R2[art];
+  const b = map.getBounds(), nx = map.getSize().x > 700 ? 9 : 6, ny = 7;
+  const S = Math.max(-85,b.getSouth()), N = Math.min(85,b.getNorth()), W = b.getWest(), O = b.getEast(), dy = (N-S)/ny, dx = (O-W)/nx, las = [], los = [], zellen = [];
+  for(let y=0;y<ny;y++) for(let x=0;x<nx;x++){ const la=S+dy*(y+.5), lo=W+dx*(x+.5); las.push(la.toFixed(3)); los.push((((lo+540)%360)-180).toFixed(3)); zellen.push([[S+dy*y, W+dx*x],[S+dy*(y+1), W+dx*(x+1)],[la,lo]]); }
+  $("n-"+art).textContent = "lädt";
+  try{
+    if(r2Abort[art]) r2Abort[art].abort(); r2Abort[art] = new AbortController();
+    const r = await fetch(cfg.url(las, los), {signal:r2Abort[art].signal}); if(!r.ok) throw new Error(r.status);
+    let j = await r.json(); if(!Array.isArray(j)) j = [j];
+    if(!ebenen[art]) return;
+    gruppe[art].clearLayers(); const werte = [];
+    j.forEach((p,i) => { const c = p.current, z = zellen[i]; if(!c || !z) return; const v = cfg.wert(c); if(v==null || !cfg.zeigen(v)) return; werte.push(v);
+      const farbe = cfg.farbe(v);
+      L.rectangle([z[0],z[1]], {renderer:flRenderer, stroke:false, fillColor:farbe, fillOpacity:.32, interactive:false}).addTo(gruppe[art]);
+      const m = L.marker(z[2], {keyboard:false, zIndexOffset:-800, icon:L.divIcon({className:"", iconSize:[92,22], iconAnchor:[46,11], html:`<div class="rw" style="border-color:${farbe}">${cfg.text(c,v)}</div>`})});
+      m.on("click", ev => { L.DomEvent.stopPropagation(ev); zeigeInfo(art, i, cfg.info(c, z[2], v), farbe); }); m.addTo(gruppe[art]); });
+    $("n-"+art).textContent = cfg.chip(werte);
+  }catch(e){ if(e && e.name==="AbortError") return; $("n-"+art).textContent="Fehler"; }
+  r2Timer[art] = setTimeout(() => ladeRaster2(art), 15*60000);
+}
+map.on("moveend", () => { for(const art of Object.keys(R2)) if(ebenen[art]){ clearTimeout(r2Move[art]); r2Move[art]=setTimeout(() => ladeRaster2(art), 1200); } });
+
+// ---------- Züge live (Deutschland, inoffizielle Bahn-Schnittstelle) ----------
+let zugTimer = 0, zugAbort = null; const zugDaten = new Map();
+const ZUG_FARBE = {nationalExpress:"#e8312f", national:"#e8312f", regionalExpress:"#8a96a8", regional:"#8a96a8", suburban:"#1fcf8f", bus:"#b388ff", subway:"#4c9aff", tram:"#f5c542", ferry:"#4cd6ff"};
+async function ladeZuege(){
+  clearTimeout(zugTimer); if(!ebenen.zug) return;
+  if(map.getZoom() < 8){ gruppe.zug.clearLayers(); $("n-zug").textContent="zoomen"; zeigeHinweis("Für Züge näher heranzoomen (Region)", 4000); return; }
+  const b = map.getBounds();
+  try{
+    if(zugAbort) zugAbort.abort(); zugAbort = new AbortController();
+    const r = await fetch(`https://v6.db.transport.rest/radar?north=${b.getNorth().toFixed(4)}&west=${b.getWest().toFixed(4)}&south=${b.getSouth().toFixed(4)}&east=${b.getEast().toFixed(4)}&results=200&duration=30&frames=1&polylines=false&language=de`, {signal:zugAbort.signal});
+    if(!r.ok) throw new Error(r.status);
+    const j = await r.json(), liste = j.movements || (Array.isArray(j) ? j : []);
+    if(!ebenen.zug) return;
+    gruppe.zug.clearLayers(); zugDaten.clear();
+    for(const z of liste){ const p = z.location; if(!p || !z.line || ["bus","tram","subway","taxi"].includes(z.line.product)) continue;
+      zugDaten.set(z.tripId, z);
+      const m = L.marker([p.latitude,p.longitude], {keyboard:false, icon:L.divIcon({className:"", iconSize:[54,18], iconAnchor:[27,9], html:`<div class="preis" style="background:${ZUG_FARBE[z.line.product]||"#8a96a8"};color:#fff">${esc((z.line.name||"Zug").slice(0,9))}</div>`})});
+      m.on("click", ev => { L.DomEvent.stopPropagation(ev); zeigeZug(z.tripId); }); m.addTo(gruppe.zug); }
+    $("n-zug").textContent = fmt(zugDaten.size);
+    if(auswahl && auswahl.l==="zug" && zugDaten.has(auswahl.id)) zeigeZug(auswahl.id);
+  }catch(e){ if(e && e.name==="AbortError") return; $("n-zug").textContent="Fehler"; zeigeHinweis("Zug-Daten gerade nicht erreichbar (inoffizielle Quelle, fällt öfter aus)", 5000); }
+  zugTimer = setTimeout(ladeZuege, 30000);
+}
+function zeigeZug(id){
+  const z = zugDaten.get(id); if(!z) return;
+  const zeit = s => s ? new Date(s).toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"}) : "–";
+  const halte = (z.nextStopovers||[]).filter(s=>s.stop).slice(0,5);
+  const versp = halte.map(s => s.arrivalDelay ?? s.departureDelay).find(v => v!=null);
+  zeigeInfo("zug", id, kopf("Zug · "+(z.line.productName||z.line.product||""), z.line.name||"Zug") + `<div class="werte">
+    ${wert("Fährt nach", z.direction||"–", true)}${wert("Verspätung", versp==null ? "–" : versp<=0 ? "pünktlich" : "+"+Math.round(versp/60)+" Min", true)}
+  </div>${halte.length ? `<p style="font-size:.85rem;margin-top:8px"><b>Nächste Halte</b><br>${halte.map(s=>`${esc(zeit(s.arrival||s.departure))} ${esc(s.stop.name)}`).join("<br>")}</p>` : ""}
+  <p class="klein">Quelle: Deutsche Bahn über db.transport.rest (inoffiziell). Positionen sind aus dem Fahrplan und den Verspätungen berechnet.</p>`, "var(--red)");
+}
+let zugMoveT = 0;
+map.on("moveend", () => { if(ebenen.zug){ clearTimeout(zugMoveT); zugMoveT=setTimeout(ladeZuege, 900); } });
+
+// ---------- Parkhäuser mit freien Plätzen (ParkAPI) ----------
+let parkTimer = 0, parkStaedte = null; const parkDaten = new Map();
+async function ladeParken(){
+  clearTimeout(parkTimer); if(!ebenen.park) return;
+  if(map.getZoom() < 9){ gruppe.park.clearLayers(); $("n-park").textContent="zoomen"; zeigeHinweis("Für Parkhäuser näher heranzoomen (Stadt)", 4000); return; }
+  try{
+    if(!parkStaedte){ const j = await holeJSON("https://api.parkendd.de/", 12000); parkStaedte = Object.entries(j.cities||{}).filter(([,c])=>c.coords).map(([id,c])=>({id, n:c.name, la:c.coords.lat, lo:c.coords.lng})); }
+    const b = map.getBounds().pad(.3), nah = parkStaedte.filter(s => b.contains([s.la,s.lo])).slice(0,6);
+    if(!nah.length){ gruppe.park.clearLayers(); $("n-park").textContent="keine Stadt"; zeigeHinweis("Hier meldet keine Stadt ihre Parkhäuser – z. B. Dresden, Freiburg, Ingolstadt, Zürich", 5000); return; }
+    const erg = await Promise.allSettled(nah.map(s => holeJSON(`https://api.parkendd.de/${encodeURIComponent(s.id)}`, 12000)));
+    if(!ebenen.park) return;
+    gruppe.park.clearLayers(); parkDaten.clear(); let frei = 0;
+    erg.forEach((e,i) => { if(e.status!=="fulfilled") return;
+      for(const l of e.value.lots||[]){ if(!l.coords) continue; parkDaten.set(l.id, {l, stadt:nah[i].n, stand:e.value.last_updated}); if(l.state==="open") frei += l.free||0;
+        const anteil = l.total ? l.free/l.total : 0, farbe = l.state!=="open" ? "#6b7686" : anteil>.3 ? "#1fcf8f" : anteil>.08 ? "#f5c542" : "#f0605d";
+        const m = L.marker([l.coords.lat,l.coords.lng], {keyboard:false, icon:L.divIcon({className:"", iconSize:[46,18], iconAnchor:[23,9], html:`<div class="preis" style="background:${farbe}">P ${l.state==="open"?l.free:"zu"}</div>`})});
+        m.on("click", ev => { L.DomEvent.stopPropagation(ev); zeigeParken(l.id); }); m.addTo(gruppe.park); } });
+    $("n-park").textContent = fmt(frei)+" frei";
+  }catch(e){ $("n-park").textContent="Fehler"; }
+  parkTimer = setTimeout(ladeParken, 5*60000);
+}
+function zeigeParken(id){
+  const p = parkDaten.get(id); if(!p) return; const l = p.l;
+  zeigeInfo("park", id, kopf("Parken · "+p.stadt, l.name) + `<div class="werte">
+    ${wert("Frei", l.state==="open" ? fmt(l.free) : "geschlossen")}${wert("Plätze gesamt", fmt(l.total))}${l.address ? wert("Adresse", l.address, true) : ""}
+  </div><div class="links"><a href="https://www.google.com/maps/dir/?api=1&destination=${l.coords.lat},${l.coords.lng}" target="_blank" rel="noopener">Route dorthin</a></div>
+  <p class="klein">Quelle: ParkAPI (parkendd.de), Angaben der Städte. Nur Städte, die ihre Daten offen melden.</p>`, "var(--blue)");
+}
+let parkMoveT = 0;
+map.on("moveend", () => { if(ebenen.park){ clearTimeout(parkMoveT); parkMoveT=setTimeout(ladeParken, 1000); } });
+
+// ---------- Wikipedia in der Nähe ----------
+let wikiTimer = 0, wikiAbort = null; const wikiDaten = new Map();
+async function ladeWiki(){
+  clearTimeout(wikiTimer); if(!ebenen.wiki) return;
+  if(map.getZoom() < 11){ gruppe.wiki.clearLayers(); wikiDaten.clear(); $("n-wiki").textContent="zoomen"; zeigeHinweis("Für Wikipedia-Orte näher heranzoomen (Stadt)", 4000); return; }
+  const c = map.getCenter(), rad = Math.round(Math.max(500, Math.min(10000, c.distanceTo(map.getBounds().getNorthEast()))));
+  try{
+    if(wikiAbort) wikiAbort.abort(); wikiAbort = new AbortController();
+    const r = await fetch(`https://de.wikipedia.org/w/api.php?action=query&list=geosearch&gscoord=${c.lat.toFixed(5)}%7C${c.lng.toFixed(5)}&gsradius=${rad}&gslimit=60&format=json&origin=*`, {signal:wikiAbort.signal});
+    if(!r.ok) throw 0; const j = await r.json(); if(!ebenen.wiki) return;
+    gruppe.wiki.clearLayers(); wikiDaten.clear();
+    for(const g of (j.query&&j.query.geosearch)||[]){ wikiDaten.set(g.pageid, g);
+      const m = L.marker([g.lat,g.lon], {keyboard:false, zIndexOffset:-300, icon:L.divIcon({className:"", iconSize:[22,22], iconAnchor:[11,11], html:`<div class="ort" style="width:22px;height:22px;font:800 12px Georgia,serif;color:var(--txt)">W</div>`})});
+      m.on("click", ev => { L.DomEvent.stopPropagation(ev); zeigeWiki(g.pageid); }); m.addTo(gruppe.wiki); }
+    $("n-wiki").textContent = fmt(wikiDaten.size);
+  }catch(e){ if(e && e.name==="AbortError") return; $("n-wiki").textContent="Fehler"; }
+}
+async function zeigeWiki(id){
+  const g = wikiDaten.get(id); if(!g) return;
+  const zeig = s => zeigeInfo("wiki", id, kopf("Wikipedia", g.title) + (s && s.thumbnail ? `<img src="${esc(s.thumbnail.source)}" alt="" style="min-height:0;max-height:220px;object-fit:cover">` : "") +
+    `<p style="font-size:.9rem">${s ? esc(s.extract||"") : "Wird geladen …"}</p><div class="links"><a href="https://de.wikipedia.org/?curid=${encodeURIComponent(id)}" target="_blank" rel="noopener">Ganzen Artikel lesen</a></div>
+    <p class="klein">Text und Bild: Wikipedia (CC BY-SA).</p>`, "#c9d1d9");
+  zeig(null);
+  try{ const s = await holeJSON(`https://de.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(g.title.replace(/ /g,"_"))}`, 8000); if(auswahl && auswahl.l==="wiki" && auswahl.id===id) zeig(s); }catch(e){}
+}
+let wikiMoveT = 0;
+map.on("moveend", () => { if(ebenen.wiki){ clearTimeout(wikiMoveT); wikiMoveT=setTimeout(ladeWiki, 1000); } });
+
+// ---------- Überflüge allgemein, sichtbare Satelliten, Menschen im All ----------
+function paesse(rec, la, lo, von, dauer, schritt, minEl){
+  const obs = {latitude:la*RAD, longitude:lo*RAD, height:.4}, liste = []; let cur = null;
+  for(let t=von; t<von+dauer; t+=schritt){
+    const d = new Date(t), pv = satLib.propagate(rec, d); if(!pv || !pv.position || typeof pv.position!=="object") continue;
+    const gm = satLib.gstime(d), el = satLib.ecfToLookAngles(obs, satLib.eciToEcf(pv.position, gm)).elevation/RAD;
+    if(el > minEl){ if(!cur) cur = {start:t, max:0};
+      if(el > cur.max){ cur.max = el; cur.tmax = t; const so = sonne(t), r = pv.position, sv = [Math.cos(so.dec)*Math.cos(so.ra), Math.cos(so.dec)*Math.sin(so.ra), Math.sin(so.dec)];
+        const dot = r.x*sv[0]+r.y*sv[1]+r.z*sv[2], licht = dot>0 || Math.sqrt(Math.max(0, r.x*r.x+r.y*r.y+r.z*r.z-dot*dot)) > 6371;
+        cur.sicht = licht && Math.asin(Math.sin(la*RAD)*Math.sin(so.dec)+Math.cos(la*RAD)*Math.cos(so.dec)*Math.cos(gm+lo*RAD-so.ra))/RAD < -6; }
+    }else if(cur){ liste.push(cur); cur = null; }
+  }
+  return liste;
+}
+werk.sat = () => {
+  if(!satLib || !sats.length) return zeigeHinweis("Bitte zuerst die Ebene „Satelliten“ einschalten", 4000);
+  zeigeHinweis("Sichtbare Satelliten werden berechnet …", 0);
+  setTimeout(() => { const h = zuhause(), la = h ? h.c[0] : map.getCenter().lat, lo = h ? h.c[1] : map.getCenter().lng, alle = [];
+    for(const s of sats){ if(!(s.g==="visual" || (s.g==="stations" && /ISS|TIANHE|CSS/.test(s.n)))) continue;
+      for(const p of paesse(s.rec, la, lo, Date.now(), 24*3600e3, 40000, 25)) if(p.sicht) alle.push({n:s.n, ...p}); }
+    alle.sort((a,b)=>a.tmax-b.tmax); versteckeHinweis();
+    const z = t => new Date(t).toLocaleString("de-DE",{weekday:"short",hour:"2-digit",minute:"2-digit"});
+    zeigeInfo("himmel", "sat", kopf("Himmel in den nächsten 24 Stunden", "Sichtbare Satelliten über "+(h ? h.n : "der Kartenmitte")) +
+      (alle.length ? alle.slice(0,20).map(p=>`<div class="wert breit" style="margin-top:6px"><b>${esc(z(p.tmax))} · ${esc(p.n)}</b><span>${Math.round(p.max)}° hoch${/ISS/.test(p.n)?" · sehr hell":""}</span></div>`).join("") : `<p class="klein">In den nächsten 24 Stunden ist kein heller Satellit gut sichtbar.</p>`) +
+      `<p class="klein">Gerechnet für die rund 150 hellsten Satelliten und die Raumstationen. Sichtbar heißt: Himmel dunkel, Satellit im Sonnenlicht, mindestens 25° über dem Horizont. Wolken sind nicht berücksichtigt.</p>`, "var(--lila)"); }, 60);
+};
+werk.all = async () => {
+  let c = store.get("imAll", null);
+  if(!c || Date.now()-c.t > 6*3600e3){ zeigeHinweis("Wird geladen …", 0);
+    try{ const j = await holeJSON("https://ll.thespacedevs.com/2.2.0/astronaut/?in_space=true&limit=40", 15000); c = {t:Date.now(), r:(j.results||[]).map(a=>({n:a.name, wer:a.agency&&a.agency.name, land:a.nationality}))}; store.set("imAll", c); }
+    catch(e){ if(!c) return zeigeHinweis("Gerade nicht verfügbar – bitte später noch einmal", 4000); }
+    versteckeHinweis(); }
+  zeigeInfo("himmel", "all", kopf("Gerade im Weltraum", c.r.length===1 ? "1 Mensch" : c.r.length+" Menschen") + c.r.map(a=>`<div class="wert breit" style="margin-top:6px"><b>${esc(a.n)}</b><span>${esc([a.wer,a.land].filter(Boolean).join(" · "))}</span></div>`).join("") +
+    `<p class="klein">Quelle: The Space Devs (Launch Library 2). Die meisten sind auf der ISS oder der chinesischen Station Tiangong.</p>`, "var(--lila)");
+};
+werk.punkt = () => punktInfo(map.getCenter());
+
+// ---------- Fernseh-Modus ----------
+let tvAn = false, tvTimer = 0, tvNr = 0;
+function tvEnde(){ tvAn = false; clearInterval(tvTimer); document.body.classList.remove("tv"); try{ if(document.fullscreenElement) document.exitFullscreen(); }catch(e){} }
+werk.tv = () => { tvAn = true; schliesseInfo(); document.body.classList.add("tv");
+  try{ document.documentElement.requestFullscreen().catch(()=>{}); }catch(e){}
+  zeigeHinweis(favoriten.length>1 ? "Fernseh-Modus: wechselt alle 40 Sekunden zwischen deinen Orten · Tippen beendet" : "Fernseh-Modus · Tippen beendet · Tipp: mehrere Orte unter 📍 speichern, dann wechselt die Karte", 6000);
+  if(favoriten.length>1) tvTimer = setInterval(() => { tvNr = (tvNr+1) % favoriten.length; const f = favoriten[tvNr]; map.flyTo(f.c, f.z, {duration:5}); }, 40000); };
+
+// ---------- Benachrichtigungen (solange die Karte offen ist) ----------
+async function melde(titel, text){
+  if(!("Notification" in window) || Notification.permission!=="granted") return zeigeHinweis(titel+": "+text, 10000);
+  try{ const reg = navigator.serviceWorker && await navigator.serviceWorker.getRegistration(); if(reg) return reg.showNotification(titel, {body:text, icon:"icons/icon-192.png", tag:titel}); }catch(e){}
+  try{ new Notification(titel, {body:text, icon:"icons/icon-192.png"}); }catch(e){ zeigeHinweis(titel+": "+text, 10000); }
+}
+async function pruefeBenach(){
+  if(!store.get("benach", false)) return; const h = zuhause(); if(!h) return;
+  if(satLib && sats.length){ const iss = sats.find(s => /ISS/.test(s.n));
+    if(iss){ const p = paesse(iss.rec, h.c[0], h.c[1], Date.now(), 20*60000, 20000, 15).find(p => p.sicht);
+      if(p && store.get("issGemeldet", 0) < p.start - 30*60000){ store.set("issGemeldet", p.tmax); melde("ISS gleich sichtbar", `Um ${new Date(p.tmax).toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"})} Uhr über ${h.n}, ${Math.round(p.max)}° hoch.`); } } }
+  try{ const d = .005, bbox = [h.c[1]-d, h.c[0]-d, h.c[1]+d, h.c[0]+d].join(",");
+    const j = await holeJSON(`${DWD}?service=WMS&version=1.1.1&request=GetFeatureInfo&layers=dwd:Warnungen_Gemeinden_vereinigt&query_layers=dwd:Warnungen_Gemeinden_vereinigt&info_format=application/json&srs=EPSG:4326&bbox=${bbox}&width=101&height=101&x=50&y=50&feature_count=6`, 8000);
+    const txt = (j.features||[]).map(f=>f.properties.EVENT||f.properties.HEADLINE).filter(Boolean).sort().join(", ");
+    if(txt && txt !== store.get("warnGemeldet", "")) melde("Wetterwarnung für "+h.n, txt);
+    store.set("warnGemeldet", txt);
+  }catch(e){}
+}
+setInterval(pruefeBenach, 5*60000); setTimeout(pruefeBenach, 20000);
+
 // ---------- Start/Stopp je Ebene ----------
 const STARTE = {flug:()=>{ ladeFlieger(); clearInterval(flugTick); flugTick=setInterval(bewegeFlieger, 1000); }, schiff:ladeSchiffe, sat:starteSat, cam:ladeCams, blitz:ladeBlitzer, orte:ladeOrte, regen:ladeRegen, ereignis:ladeEreignisse, feuer:ladeFeuer,
-  mil:ladeMil, verkehr:ladeVerkehr, tanken:ladeTanken, laden:ladeLaden, warn:ladeWarn, pegel:ladePegel, wetter:()=>ladeRaster("wetter"), luft:()=>ladeRaster("luft"), nacht:zeichneNacht, aurora:ladeAurora, start:ladeStarts};
+  mil:ladeMil, verkehr:ladeVerkehr, tanken:ladeTanken, laden:ladeLaden, warn:ladeWarn, pegel:ladePegel, wetter:()=>ladeRaster("wetter"), luft:()=>ladeRaster("luft"), nacht:zeichneNacht, aurora:ladeAurora, start:ladeStarts,
+  zug:ladeZuege, park:ladeParken, wiki:ladeWiki, gewitter:()=>ladeRaster2("gewitter"), schnee:()=>ladeRaster2("schnee"), meer:()=>ladeRaster2("meer")};
 const STOPPE = {flug:()=>{ clearTimeout(flugTimer); clearInterval(flugTick); gruppe.flug.clearLayers(); flieger.clear(); versteckeHinweis(); },
   schiff:()=>{ clearTimeout(schiffTimer); gruppe.schiff.clearLayers(); schiffMarker.clear(); }, sat:stoppeSat,
   cam:()=>{ clearTimeout(camTimer); gruppe.cam.clearLayers(); camDaten.clear(); },
   blitz:()=>{ clearTimeout(blitzTimer); gruppe.blitz.clearLayers(); blitzDaten.clear(); blitzGeladen=[]; },
   orte:()=>{ clearTimeout(orteTimer); gruppe.orte.clearLayers(); orteDaten.clear(); orteGeladen=[]; },
-  regen:()=>{ clearTimeout(regenTimer); gruppe.regen.clearLayers(); regenLayer=null; },
+  regen:()=>{ clearTimeout(regenTimer); filmStop(); gruppe.regen.clearLayers(); regenLayer=null; $("regenbar").classList.remove("show"); },
   ereignis:()=>{ clearTimeout(ereignisTimer); gruppe.ereignis.clearLayers(); ereignisDaten.clear(); },
   feuer:()=>{ clearTimeout(feuerTimer); gruppe.feuer.clearLayers(); },
   mil:()=>{ clearTimeout(milTimer); gruppe.mil.clearLayers(); milDaten.clear(); },
@@ -1578,7 +1898,13 @@ const STOPPE = {flug:()=>{ clearTimeout(flugTimer); clearInterval(flugTick); gru
   luft:()=>{ clearTimeout(rasterTimer.luft); gruppe.luft.clearLayers(); },
   nacht:()=>{ clearTimeout(nachtTimer); gruppe.nacht.clearLayers(); },
   aurora:()=>{ clearTimeout(auroraTimer); gruppe.aurora.clearLayers(); },
-  start:()=>{ clearTimeout(startTimer); clearInterval(startTick); gruppe.start.clearLayers(); }};
+  start:()=>{ clearTimeout(startTimer); clearInterval(startTick); gruppe.start.clearLayers(); },
+  zug:()=>{ clearTimeout(zugTimer); gruppe.zug.clearLayers(); zugDaten.clear(); },
+  park:()=>{ clearTimeout(parkTimer); gruppe.park.clearLayers(); parkDaten.clear(); },
+  wiki:()=>{ clearTimeout(wikiTimer); gruppe.wiki.clearLayers(); wikiDaten.clear(); },
+  gewitter:()=>{ clearTimeout(r2Timer.gewitter); gruppe.gewitter.clearLayers(); },
+  schnee:()=>{ clearTimeout(r2Timer.schnee); gruppe.schnee.clearLayers(); },
+  meer:()=>{ clearTimeout(r2Timer.meer); gruppe.meer.clearLayers(); }};
 
 // Seite im Hintergrund: Abrufe pausieren
 document.addEventListener("visibilitychange", () => {
@@ -1587,11 +1913,12 @@ document.addEventListener("visibilitychange", () => {
 });
 
 // ---------- Einstellungen ----------
-$("infoBtn").addEventListener("click", () => { $("windyKey").value = store.get("windy",""); $("tkKey").value = store.get("tk",""); $("spritWahl").value = store.get("sprit","diesel"); $("starlink").checked = starlink; $("dlg").classList.add("show"); });
+$("infoBtn").addEventListener("click", () => { $("benach").checked = store.get("benach", false); $("windyKey").value = store.get("windy",""); $("tkKey").value = store.get("tk",""); $("spritWahl").value = store.get("sprit","diesel"); $("starlink").checked = starlink; $("dlg").classList.add("show"); });
 $("dlgZu").addEventListener("click", () => $("dlg").classList.remove("show"));
 $("dlg").addEventListener("click", e => { if(e.target.id==="dlg") $("dlg").classList.remove("show"); });
 $("dlgOk").addEventListener("click", async () => {
   store.set("windy", $("windyKey").value.trim());
+  { const an = $("benach").checked; store.set("benach", an); if(an){ if(!zuhause()) zeigeHinweis("Für Benachrichtigungen unter 📍 einen Ort „Zuhause“ speichern", 6000); if("Notification" in window && Notification.permission==="default") Notification.requestPermission(); } }
   { const k=$("tkKey").value.trim(), sp=$("spritWahl").value, neu = k!==store.get("tk","") || sp!==store.get("sprit","diesel"); store.set("tk", k); store.set("sprit", sp); if(neu){ tankLetzt=""; if(ebenen.tanken) ladeTanken(); else if(k) setEbene("tanken", true); } }
   const sl = $("starlink").checked;
   $("dlg").classList.remove("show");

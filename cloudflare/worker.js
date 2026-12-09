@@ -89,6 +89,13 @@ export default {
       return new Response(a.body, { headers: { ...kopf, "Cache-Control": "public, max-age=60" } });
     }
 
+    // ---- Flugroute (von – nach) über adsbdb: /v2/route/<Rufzeichen>
+    const ro = url.pathname.match(/^\/v2\/route\/([A-Za-z0-9]{3,8})$/);
+    if (ro) {
+      const a = await fetch(`https://api.adsbdb.com/v0/callsign/${ro[1].toUpperCase()}`, { headers: { "User-Agent": "kompass-karte" }, cf: { cacheTtl: 3600, cacheEverything: true } });
+      return new Response(a.status === 404 ? "{}" : a.body, { status: a.ok || a.status === 404 ? 200 : 502, headers: { ...kopf, "Cache-Control": "public, max-age=3600" } });
+    }
+
     // ---- Alle Flugzeuge der Welt (OpenSky): /v2/welt
     if (url.pathname === "/v2/welt") {
       const t = await openskyToken(env);
