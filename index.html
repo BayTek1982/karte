@@ -280,6 +280,7 @@ body.tv .top,body.tv .ebenen,body.tv .info,body.tv .regenbar,body.tv .messbar,bo
       <li>Polarlicht: <a href="https://www.swpc.noaa.gov" target="_blank" rel="noopener">NOAA SWPC</a> · Raketenstarts: <a href="https://thespacedevs.com" target="_blank" rel="noopener">The Space Devs</a> · Militärflugzeuge: adsb.lol</li>
       <li>Züge: Deutsche Bahn über <a href="https://v6.db.transport.rest" target="_blank" rel="noopener">db.transport.rest</a> · Parkhäuser: <a href="https://parkendd.de" target="_blank" rel="noopener">ParkAPI</a> · Flugrouten: <a href="https://www.adsbdb.com" target="_blank" rel="noopener">adsbdb</a></li>
       <li>Wikipedia-Orte: <a href="https://de.wikipedia.org" target="_blank" rel="noopener">Wikipedia</a> (CC BY-SA) · Länder: <a href="https://restcountries.com" target="_blank" rel="noopener">REST Countries</a> · Gewitter, Schnee, Meer: Open-Meteo</li>
+      <li>Fotos vom Ort: <a href="https://panoramax.fr" target="_blank" rel="noopener">Panoramax</a> (CC BY-SA), <a href="https://commons.wikimedia.org" target="_blank" rel="noopener">Wikimedia Commons</a>, in OpenStreetMap verknüpfte Bilder</li>
       <li>Blitzer: feste Anlagen aus <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> (ODbL) über die Overpass-Schnittstelle</li>
       <li>Karte: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>-Mitwirkende · Satellitenbilder: © Esri, Maxar, Earthstar Geographics</li>
     </ul>
@@ -964,11 +965,11 @@ function zeigeBlitzer(id){
   const e = blitzDaten.get(id); if(!e) return; const t = e.tags||{};
   const tempo = t.maxspeed ? (/^\d+$/.test(t.maxspeed) ? t.maxspeed+" km/h" : t.maxspeed) : "–";
   const art = t["camera:type"]==="mobile" ? "mobil" : "fest";
-  zeigeInfo("blitz", id, kopf("Blitzer · "+art, t.name || "Feste Blitzeranlage") + `<div class="werte">
+  zeigeInfo("blitz", id, kopf("Blitzer · "+art, t.name || "Feste Blitzeranlage") + ortBildHtml(id, e.lat, e.lon, t, () => zeigeBlitzer(id)) + `<div class="werte">
     ${wert("Erlaubt", tempo)}${wert("Richtung", t.direction || "–")}
     ${t.ref ? wert("Nummer", t.ref) : ""}${t.operator ? wert("Betreiber", t.operator, true) : ""}
   </div>
-  <div class="links"><a href="https://www.openstreetmap.org/node/${encodeURIComponent(id)}" target="_blank" rel="noopener">Bei OpenStreetMap</a></div>
+  <div class="links">${ortBildKnoepfe(e.lat, e.lon)}<a href="https://www.openstreetmap.org/node/${encodeURIComponent(id)}" target="_blank" rel="noopener">Bei OpenStreetMap</a></div>
   <p class="klein">Feste Anlagen aus OpenStreetMap – nicht vollständig, ohne Gewähr. Hinweis: Blitzer-Warnungen während der Fahrt zu nutzen ist für Fahrer in Deutschland verboten (§ 23 Abs. 1c StVO). Zum Anschauen vor oder nach der Fahrt.</p>`, "var(--red)");
 }
 let blitzMoveT = 0;
@@ -1348,11 +1349,11 @@ async function ladeTanken(){
 function zeigeTanke(id){
   const s = tankDaten.get(id); if(!s) return;
   const eur = v => v ? v.toFixed(3).replace(".",",")+" €" : "–";
-  zeigeInfo("tanken", id, kopf("Tankstelle · "+(s.isOpen?"geöffnet":"geschlossen"), s.brand || s.name) + `<div class="werte">
+  zeigeInfo("tanken", id, kopf("Tankstelle · "+(s.isOpen?"geöffnet":"geschlossen"), s.brand || s.name) + ortBildHtml(id, s.lat, s.lng, {}, () => zeigeTanke(id)) + `<div class="werte">
     ${wert("Diesel", eur(s.diesel))}${wert("Super E5", eur(s.e5))}
     ${wert("Super E10", eur(s.e10))}${wert("Entfernung zur Bildmitte", fmt(s.dist,1)+" km")}
     ${wert("Adresse", `${s.street||""} ${s.houseNumber||""}, ${s.postCode||""} ${s.place||""}`.trim(), true)}
-  </div><div class="links"><a href="https://www.google.com/maps/dir/?api=1&destination=${s.lat},${s.lng}" target="_blank" rel="noopener">Route dorthin</a></div>
+  </div><div class="links">${ortBildKnoepfe(s.lat, s.lng)}<a href="https://www.google.com/maps/dir/?api=1&destination=${s.lat},${s.lng}" target="_blank" rel="noopener">Route dorthin</a></div>
   <p class="klein">Preise von <a href="https://creativecommons.tankerkoenig.de" target="_blank" rel="noopener">Tankerkönig</a> (CC BY 4.0). Die Farbe vergleicht ${esc(SPRIT[store.get("sprit","diesel")])} in diesem Ausschnitt: grün günstig, rot teuer. Sorte unter ⚙️ wählbar.</p>`, "var(--grn)");
 }
 let tankMoveT = 0;
@@ -1384,14 +1385,49 @@ async function ladeLaden(){
     ladeGeladen.push(b); zaehl();
   }catch(e){ if(e && e.name==="AbortError") return; $("n-laden").textContent="Fehler"; ladeTimer=setTimeout(ladeLaden, 30000); }
 }
+
+// ================= BILDER VOM ORT (OpenStreetMap-Bild, Panoramax, Wikimedia Commons, Street View) =================
+const ortBildCache = new Map();
+function ortBildKnoepfe(la, lo){
+  return `<a href="https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${la},${lo}" target="_blank" rel="noopener">📷 Street View</a><a href="https://www.mapillary.com/app/?lat=${la}&lng=${lo}&z=19" target="_blank" rel="noopener">Mapillary</a>`;
+}
+function ortBildHtml(key, la, lo, tags, neu){
+  const f = ortBildCache.get(key);
+  if(f === null) return `<div class="fotoplatz" style="aspect-ratio:auto;padding:10px">Kein freies Foto gefunden – über „Street View“ unten kannst du dir den Ort ansehen</div>`;
+  if(f) return `<a href="${esc(f.link)}" target="_blank" rel="noopener" class="foto"><img src="${esc(f.src)}" alt="Foto vom Ort" loading="lazy"></a><p class="klein" style="margin:-4px 0 10px">${esc(f.text)}</p>`;
+  if(f === undefined && ortBildCache.has(key)) return `<div class="fotoplatz">Foto wird gesucht …</div>`;
+  ortBildCache.set(key, undefined);
+  sucheOrtBild(la, lo, tags||{}).then(b => { ortBildCache.set(key, b||null); if(auswahl && String(auswahl.id)===String(key)) neu(); }).catch(() => ortBildCache.set(key, null));
+  return `<div class="fotoplatz">Foto wird gesucht …</div>`;
+}
+async function sucheOrtBild(la, lo, t){
+  // 1. Foto direkt in OpenStreetMap eingetragen
+  const commons = t.wikimedia_commons && t.wikimedia_commons.replace(/^File:/i,"");
+  if(commons && !/^Category:/i.test(commons)) return {src:`https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(commons)}?width=640`, link:`https://commons.wikimedia.org/wiki/File:${encodeURIComponent(commons)}`, text:"Foto: Wikimedia Commons (in OpenStreetMap verknüpft)"};
+  if(t.image && /^https:\/\/.+\.(jpe?g|png|webp)(\?.*)?$/i.test(t.image)) return {src:t.image, link:t.image, text:"Foto aus OpenStreetMap"};
+  // 2. Panoramax: freie Straßenfotos (wie Street View, aber offen), höchstens ca. 30 m entfernt
+  try{
+    const d = .0004, j = await holeJSON(`https://api.panoramax.xyz/api/search?bbox=${lo-d*1.5},${la-d},${lo+d*1.5},${la+d}&limit=10`, 8000);
+    const best = (j.features||[]).map(f => ({f, m: L.latLng(f.geometry.coordinates[1], f.geometry.coordinates[0]).distanceTo([la,lo])})).sort((a,b)=>a.m-b.m)[0];
+    if(best && best.m < 35){ const a = best.f.assets||{}, src = (a.sd||a.thumb||a.hd||{}).href;
+      if(src) return {src, link:`https://api.panoramax.xyz/#focus=pic&pic=${encodeURIComponent(best.f.id)}`, text:`Straßenfoto von Panoramax (${Math.round(best.m)} m entfernt, ${best.f.properties&&best.f.properties.datetime ? new Date(best.f.properties.datetime).toLocaleDateString("de-DE",{month:"2-digit",year:"numeric"}) : "Datum unbekannt"}) · CC BY-SA`}; }
+  }catch(e){}
+  // 3. Wikimedia Commons: Fotos, die in der Nähe aufgenommen wurden
+  try{
+    const j = await holeJSON(`https://commons.wikimedia.org/w/api.php?action=query&generator=geosearch&ggsnamespace=6&ggscoord=${la}%7C${lo}&ggsradius=40&ggslimit=5&prop=imageinfo&iiprop=url&iiurlwidth=640&format=json&origin=*`, 8000);
+    const p = Object.values((j.query&&j.query.pages)||{}).find(p => p.imageinfo && /\.(jpe?g|png)$/i.test(p.title));
+    if(p) return {src:p.imageinfo[0].thumburl, link:p.imageinfo[0].descriptionurl, text:"Foto aus der Nähe: Wikimedia Commons (zeigt evtl. nicht genau diese Stelle)"};
+  }catch(e){}
+  return null;
+}
 function zeigeLaden(key){
   const o = ladeDaten.get(key); if(!o) return; const t = o.t;
   const st = [["socket:type2","Typ 2"],["socket:type2_combo","CCS"],["socket:chademo","CHAdeMO"],["socket:tesla_supercharger","Tesla"],["socket:schuko","Schuko"]]
     .filter(([k])=>t[k] && t[k]!=="no").map(([k,n])=>`${n}${/^\d+$/.test(t[k])?" × "+t[k]:""}${t[k+":output"]?" ("+t[k+":output"]+")":""}`).join(", ");
-  zeigeInfo("laden", key, kopf(o.schnell?"Schnellladesäule":"Ladesäule", t.name || t.operator || t.brand || "Ladesäule") + `<div class="werte">
+  zeigeInfo("laden", key, kopf(o.schnell?"Schnellladesäule":"Ladesäule", t.name || t.operator || t.brand || "Ladesäule") + ortBildHtml(key, o.la, o.lo, t, () => zeigeLaden(key)) + `<div class="werte">
     ${wert("Anschlüsse", st||"–", true)}${wert("Ladepunkte", t.capacity||"–")}${wert("Gebühr", t.fee==="yes"?"ja":t.fee==="no"?"kostenlos":"–")}
     ${t.operator ? wert("Betreiber", t.operator, true) : ""}${t.opening_hours ? wert("Öffnungszeiten", t.opening_hours==="24/7"?"rund um die Uhr":t.opening_hours, true) : ""}
-  </div><div class="links"><a href="https://www.google.com/maps/dir/?api=1&destination=${o.la},${o.lo}" target="_blank" rel="noopener">Route dorthin</a><a href="https://www.openstreetmap.org/${o.typ}/${o.id}" target="_blank" rel="noopener">OpenStreetMap</a></div>
+  </div><div class="links">${ortBildKnoepfe(o.la, o.lo)}<a href="https://www.google.com/maps/dir/?api=1&destination=${o.la},${o.lo}" target="_blank" rel="noopener">Route dorthin</a><a href="https://www.openstreetmap.org/${o.typ}/${o.id}" target="_blank" rel="noopener">OpenStreetMap</a></div>
   <p class="klein">Daten aus OpenStreetMap, weltweit. ⚡ = Schnelllader (CCS, CHAdeMO oder Tesla). Ob die Säule gerade frei ist, ist nicht bekannt.</p>`, "var(--grn)");
 }
 let ladeMoveT = 0;
