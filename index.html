@@ -42,7 +42,9 @@ body.sat .leaflet-tile-pane{filter:none}
 .gross .tabs button{min-height:40px;padding:0 12px;border-radius:10px;border:1px solid #333;background:#111;color:#ddd}
 .gross .tabs button.on{background:var(--grn);color:#04130c;border-color:var(--grn);font-weight:700}
 .gross .flaeche{flex:1;min-height:0;display:grid;place-items:center;border-radius:12px;overflow:hidden;background:#000}
-.gross .flaeche img{max-width:100%;max-height:100%;object-fit:contain}
+.gross .flaeche img{max-width:100%;max-height:100%;object-fit:contain;image-rendering:auto}
+.gross .livelink{display:inline-flex;align-items:center;min-height:40px;padding:0 12px;border-radius:10px;border:1px solid #333;background:#111;color:#ddd;text-decoration:none}
+.gross .livelink:first-of-type{border-color:#e8312f;color:#fff}
 .gross .flaeche iframe{width:100%;height:100%;border:0}
 .gross .zu2{width:44px;height:44px;border-radius:12px;border:1px solid #333;background:#111;color:#fff;font-size:1.1rem}
 .gross .fuss2{color:#9aa;font-size:.75rem;margin-top:6px}
@@ -892,7 +894,7 @@ async function waehleCam(id){
     zeigeInfo("cam", id, kopf("Webcam", w.title || "Webcam") + (bild ? `<img src="${esc(bild)}" alt="Aktuelles Bild der Webcam" data-gross="bild" style="cursor:zoom-in">` : "") + `<div class="werte">
       ${wert("Ort", ort||"–", true)}${wert("Letztes Bild", w.lastUpdatedOn ? new Date(w.lastUpdatedOn).toLocaleString("de-DE",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}) : "–", true)}
     </div>
-    <div class="links"><button class="knopf" data-gross="bild">🔍 Groß ansehen</button>${zr?`<button class="knopf" data-gross="zeitraffer">▶ Zeitraffer</button>`:""}<a href="${esc(seite)}" target="_blank" rel="noopener">Bei Windy</a></div>
+    <div class="links"><button class="knopf" data-gross="bild">🔍 Groß ansehen</button>${zr?`<button class="knopf" data-gross="zeitraffer">▶ Zeitraffer</button>`:""}${w.urls && w.urls.provider && !/windy\.com/.test(w.urls.provider) ? `<a href="${esc(w.urls.provider)}" target="_blank" rel="noopener">🔴 Live beim Betreiber</a>` : ""}<a href="${esc(seite)}" target="_blank" rel="noopener">Bei Windy</a></div>
     <p class="klein">Webcams von <a href="https://www.windy.com/" target="_blank" rel="noopener">windy.com</a> · Gratis-Version zeigt kleine Bilder.</p>`, "var(--grn)");
   };
   zeig(w);
@@ -903,22 +905,34 @@ async function waehleCam(id){
   }catch(e){}
 }
 function playerUrl(w, art){ const p=w&&w.player; if(!p) return ""; const x=p[art]; return typeof x==="string" ? x : (x&&x.embed)||""; }
+let grossTimer = 0;
 function zeigeGross(w, modus){
   if(!w) return;
+  clearInterval(grossTimer);
   const id = String(w.webcamId);
   const bild = w.images && w.images.current ? (w.images.current.preview || w.images.current.thumbnail) : "";
-  const seite = (w.urls && (w.urls.detail || w.urls.provider)) || `https://www.windy.com/webcams/${id}`;
-  const tabs = [["bild","📷 Bild"],["live","🔴 Live"],["day","▶ Heute"],["month","📅 Monat"]].filter(([k]) => k==="bild" || playerUrl(w,k));
-  if(modus==="zeitraffer") modus = playerUrl(w,"day") ? "day" : (tabs[1]||["bild"])[0];
-  const flaeche = modus==="bild" ? (bild ? `<img src="${esc(bild)}" alt="Webcam-Bild">` : "") : `<iframe src="${esc(playerUrl(w,modus))}" allow="autoplay; fullscreen" allowfullscreen loading="lazy" title="Webcam-Zeitraffer"></iframe>`;
+  const windySeite = (w.urls && w.urls.detail) || `https://www.windy.com/webcams/${id}`;
+  const anbieter = w.urls && w.urls.provider && !/windy\.com/.test(w.urls.provider) ? w.urls.provider : "";
+  const tabs = [["bild","📷 Bild"],["live","🔴 Live"],["day","▶ Heute"],["month","📅 Monat"],["year","🗓️ Jahr"]].filter(([k]) => k==="bild" || playerUrl(w,k));
+  if(modus==="zeitraffer") modus = playerUrl(w,"live") ? "live" : playerUrl(w,"day") ? "day" : (tabs[1]||["bild"])[0];
+  const zeit = w.lastUpdatedOn ? new Date(w.lastUpdatedOn).toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"}) : "";
+  const flaeche = modus==="bild" ? (bild ? `<img id="grossBild" src="${esc(bild)}" alt="Webcam-Bild" style="width:min(100%,1200px);height:auto">` : "") : `<iframe src="${esc(playerUrl(w,modus))}" allow="autoplay; fullscreen" allowfullscreen loading="lazy" title="Webcam"></iframe>`;
   const g = $("gross");
   g.innerHTML = `<div class="gk"><b>${esc(w.title||"Webcam")}</b><button class="zu2" aria-label="Schließen">✕</button></div>
-    <div class="tabs">${tabs.map(([k,n])=>`<button data-m="${k}" class="${k===modus?"on":""}">${n}</button>`).join("")}</div>
+    <div class="tabs">${tabs.map(([k,n])=>`<button data-m="${k}" class="${k===modus?"on":""}">${n}</button>`).join("")}
+      ${anbieter ? `<a class="livelink" href="${esc(anbieter)}" target="_blank" rel="noopener">🔴 Live beim Betreiber ↗</a>` : ""}
+      <a class="livelink" href="${esc(windySeite)}" target="_blank" rel="noopener">Bei Windy ↗</a></div>
     <div class="flaeche">${flaeche}</div>
-    <div class="fuss2">Webcam von <a href="${esc(seite)}" target="_blank" rel="noopener">windy.com</a> · Gratis-Version: kleines Bild, Zeitraffer in voller Größe</div>`;
+    <div class="fuss2">${modus==="bild" ? `Bild von <span id="grossZeit">${esc(zeit)}</span> Uhr · aktualisiert sich jede Minute von selbst · ` : ""}Webcam von <a href="${esc(windySeite)}" target="_blank" rel="noopener">windy.com</a>${anbieter ? ` · Echtes Live-Video gibt es meist auf der Seite des Betreibers` : ""}</div>`;
   g.classList.add("show");
-  g.querySelector(".zu2").onclick = () => { g.classList.remove("show"); g.innerHTML=""; };
+  g.querySelector(".zu2").onclick = () => { clearInterval(grossTimer); g.classList.remove("show"); g.innerHTML=""; };
   g.querySelectorAll("[data-m]").forEach(b => b.onclick = () => zeigeGross(w, b.dataset.m));
+  if(modus==="bild") grossTimer = setInterval(async () => {
+    if(!g.classList.contains("show") || !$("grossBild")) return clearInterval(grossTimer);
+    try{ const r = await windyAbruf("/"+encodeURIComponent(id), "include=images,location,urls,player&lang=de"); if(!r.ok) return;
+      const n = await r.json(), src = n.images && n.images.current && (n.images.current.preview || n.images.current.thumbnail);
+      if(src && $("grossBild")){ $("grossBild").src = src; if($("grossZeit") && n.lastUpdatedOn) $("grossZeit").textContent = new Date(n.lastUpdatedOn).toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"}); }
+    }catch(e){} }, 60000);
 }
 let camMoveT = 0;
 map.on("moveend", () => { if(ebenen.cam){ clearTimeout(camMoveT); camMoveT=setTimeout(ladeCams, 700); } });
