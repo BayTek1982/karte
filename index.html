@@ -1962,6 +1962,34 @@ async function pruefeBenach(){
 }
 setInterval(pruefeBenach, 5*60000); setTimeout(pruefeBenach, 20000);
 
+// ================= ZURÜCK-TASTE (Handy): erst Fenster schließen, App nicht verlassen =================
+{
+  let schutz = false, verlassenBis = 0;
+  const setzSchutz = () => { if(!schutz){ try{ history.pushState({kompassSchutz:1}, ""); schutz = true; }catch(e){} } };
+  // Ein Eintrag im Verlauf, der die Zurück-Taste abfängt (nur nach einer Berührung möglich)
+  addEventListener("pointerdown", setzSchutz, true); addEventListener("keydown", setzSchutz, true);
+  function schliesseOberstes(){
+    const g = $("gross");
+    if(g.classList.contains("show")){ clearInterval(grossTimer); g.classList.remove("show"); g.innerHTML=""; return true; }
+    if($("dlg").classList.contains("show")){ $("dlg").classList.remove("show"); return true; }
+    if($("suche").classList.contains("show")){ $("suche").classList.remove("show"); return true; }
+    if(document.querySelector(".menu.show")){ schliesseMenus(); return true; }
+    if(messAktiv){ messEnde(); return true; }
+    if(tvAn){ tvEnde(); return true; }
+    if($("info").classList.contains("show")){ folgeHex = null; schliesseInfo(); return true; }
+    if(window.innerWidth <= 640 && $("ebenen").classList.contains("offen")){ $("brand").click(); return true; }
+    return false;
+  }
+  addEventListener("popstate", () => {
+    schutz = false;
+    if(schliesseOberstes()){ setzSchutz(); return; }
+    if(Date.now() < verlassenBis){ history.back(); return; }
+    verlassenBis = Date.now() + 2500;
+    zeigeHinweis("Zum Verlassen der Karte nochmal „Zurück“ drücken", 2500);
+    setzSchutz();
+  });
+}
+
 // ---------- Start/Stopp je Ebene ----------
 const STARTE = {flug:()=>{ ladeFlieger(); clearInterval(flugTick); flugTick=setInterval(bewegeFlieger, 1000); }, schiff:ladeSchiffe, sat:starteSat, cam:ladeCams, blitz:ladeBlitzer, orte:ladeOrte, regen:ladeRegen, ereignis:ladeEreignisse, feuer:ladeFeuer,
   mil:ladeMil, verkehr:ladeVerkehr, tanken:ladeTanken, laden:ladeLaden, warn:ladeWarn, pegel:ladePegel, wetter:()=>ladeRaster("wetter"), luft:()=>ladeRaster("luft"), nacht:zeichneNacht, aurora:ladeAurora, start:ladeStarts,
