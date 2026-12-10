@@ -24,7 +24,7 @@ try { alt = JSON.parse(await (await fetch("https://raw.githubusercontent.com/" +
 
 async function teil(name, fn) {
   try { aus[name] = await fn(); console.log(name, "ok", Array.isArray(aus[name]) ? aus[name].length : Object.keys(aus[name]).length); }
-  catch (e) { aus.fehler[name] = String(e.message || e); aus[name] = alt[name] || (name === "sanktion" ? {} : []); console.log(name, "FEHLER", e.message); }
+  catch (e) { aus.fehler[name] = String(e.message || e); aus[name] = alt[name] || (name === "sanktion" || name === "laender" ? {} : []); console.log(name, "FEHLER", e.message); }
 }
 
 // ---------- CSV-Leser (mit Anführungszeichen) ----------
@@ -108,20 +108,28 @@ await teil("vulkan", async () => {
       nimm(p, "Last_Eruption_Year", "LastEruptionYear"), nimm(p, "Elevation", "elevation"), nimm(p, "Volcano_Number", "VolcanoNumber")]; });
 });
 
+// ---------- Länder-Steckbriefe (Datensatz mledoze/countries – Grundlage von REST Countries, dessen alte Schnittstelle abgeschaltet ist) ----------
+await teil("laender", async () => {
+  const j = await holen("https://raw.githubusercontent.com/mledoze/countries/master/countries.json", "json", 60000);
+  const aus2 = {};
+  for (const l of j) { if (!l.cca2 || !l.latlng) continue; const cur = Object.entries(l.currencies || {})[0];
+    aus2[l.cca2] = { n: (l.translations && l.translations.deu && l.translations.deu.common) || l.name.common, la: l.latlng[0], lo: l.latlng[1], h: (l.capital || [])[0] || "",
+      f: l.area || null, w: cur ? `${cur[1].name}${cur[1].symbol ? " (" + cur[1].symbol + ")" : ""}` : "", s: Object.values(l.languages || {}).slice(0, 4).join(", "),
+      v: l.idd && l.idd.root ? l.idd.root + ((l.idd.suffixes || []).length === 1 ? l.idd.suffixes[0] : "") : "", fl: l.flag || "" }; }
+  if (!Object.keys(aus2).length) throw new Error("keine Länder");
+  return aus2;
+});
+
 // ---------- 4. Internet-Ausfälle pro Land (IODA, Georgia Tech) ----------
 await teil("netz", async () => {
   const bis = Math.floor(Date.now() / 1000), von = bis - 24 * 3600;
   const j = await holen(`https://api.ioda.inetintel.cc.gatech.edu/v2/outages/summary?from=${von}&until=${bis}&entityType=country`);
-  console.log("IODA:", JSON.stringify(j).slice(0, 400));
+  console.log("IODA-Beispiel:", JSON.stringify((j.data || [])[0] || {}).slice(0, 300));
   let orte = {};
-  for (const u of ["https://restcountries.com/v3.1/all?fields=cca2,latlng,translations", "https://restcountries.com/v2/all?fields=alpha2Code,latlng,translations,name"]) {
-    try { const rc = JSON.parse(await holen(u, "text")); if (!Array.isArray(rc)) { console.log("Länder-Antwort:", JSON.stringify(rc).slice(0, 300)); continue; }
-      for (const l of rc) { const c = l.cca2 || l.alpha2Code; if (c && l.latlng && l.latlng.length) orte[c] = { ll: l.latlng, n: (l.translations && ((l.translations.deu && l.translations.deu.common) || l.translations.de)) || (l.name && (l.name.common || l.name)) }; }
-      if (Object.keys(orte).length) break; } catch (e) { console.log("Länder", u, e.message); }
-  }
+  for (const [c, l] of Object.entries(aus.laender || {})) orte[c] = { ll: [l.la, l.lo], n: l.n };
   console.log("Länder:", Object.keys(orte).length);
   return (j.data || []).map(x => { const e = x.entity || {}, o = orte[(e.code || "").toUpperCase()];
-    return o && o.ll ? { land: o.n || e.name, code: e.code, la: o.ll[0], lo: o.ll[1], wert: Math.round((x.scores && x.scores.overall) || 0), anzahl: x.event_cnt || 0 } : null; })
+    return o && o.ll ? { land: o.n || e.name, code: e.code, la: o.ll[0], lo: o.ll[1], wert: Math.round((x.scores && (x.scores.overall ?? Math.max(0, ...Object.values(x.scores).filter(v => typeof v === "number")))) || 0), anzahl: x.event_cnt || 0 } : null; })
     .filter(Boolean).sort((a, b) => b.wert - a.wert).slice(0, 60);
 });
 

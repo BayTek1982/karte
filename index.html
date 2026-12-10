@@ -380,7 +380,7 @@ body.relief #map .leaflet-tile-pane{filter:none!important}
       <li>Unwetterwarnungen: <a href="https://www.dwd.de" target="_blank" rel="noopener">Deutscher Wetterdienst</a> · Pegel: <a href="https://www.pegelonline.wsv.de" target="_blank" rel="noopener">PEGELONLINE</a> · Temperatur, Wind, Luftqualität: <a href="https://open-meteo.com" target="_blank" rel="noopener">Open-Meteo</a></li>
       <li>Polarlicht: <a href="https://www.swpc.noaa.gov" target="_blank" rel="noopener">NOAA SWPC</a> · Raketenstarts: <a href="https://thespacedevs.com" target="_blank" rel="noopener">The Space Devs</a> · Militärflugzeuge: adsb.lol</li>
       <li>Züge: Deutsche Bahn über <a href="https://v6.db.transport.rest" target="_blank" rel="noopener">db.transport.rest</a> · Parkhäuser: <a href="https://parkendd.de" target="_blank" rel="noopener">ParkAPI</a> · Flugrouten: <a href="https://www.adsbdb.com" target="_blank" rel="noopener">adsbdb</a></li>
-      <li>Wikipedia-Orte: <a href="https://de.wikipedia.org" target="_blank" rel="noopener">Wikipedia</a> (CC BY-SA) · Länder: <a href="https://restcountries.com" target="_blank" rel="noopener">REST Countries</a> · Gewitter, Schnee, Meer: Open-Meteo</li>
+      <li>Wikipedia-Orte: <a href="https://de.wikipedia.org" target="_blank" rel="noopener">Wikipedia</a> (CC BY-SA) · Länder: <a href="https://github.com/mledoze/countries" target="_blank" rel="noopener">mledoze/countries</a> (ODbL) · Gewitter, Schnee, Meer: Open-Meteo</li>
       <li>Fotos vom Ort: <a href="https://panoramax.fr" target="_blank" rel="noopener">Panoramax</a> (CC BY-SA), <a href="https://commons.wikimedia.org" target="_blank" rel="noopener">Wikimedia Commons</a>, in OpenStreetMap verknüpfte Bilder</li>
       <li>Blitzer: feste Anlagen aus <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> (ODbL) über die Overpass-Schnittstelle</li>
       <li>Karte: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>-Mitwirkende · Satellitenbilder: © Esri, Maxar, Earthstar Geographics</li>
@@ -1918,7 +1918,7 @@ async function punktInfo(ll){
   if(!(auswahl && auswahl.l==="punkt" && auswahl.id===id)) return;
   const wj = w.status==="fulfilled" ? w.value : null, oj = o.status==="fulfilled" && !o.value.error ? o.value : null;
   const adr = oj && oj.address || {}, name = oj ? (adr.city||adr.town||adr.village||adr.municipality||adr.county||oj.name||adr.state||adr.country) : null;
-  let land = null; if(adr.country_code){ try{ land = await holeJSON(`https://restcountries.com/v3.1/alpha/${adr.country_code}?fields=name,capital,population,currencies,flags,area,translations,languages`, 8000); if(Array.isArray(land)) land = land[0]; }catch(e){} }
+  let land = null; if(adr.country_code){ const w2 = await holeWelt(); land = w2 && w2.laender && w2.laender[adr.country_code.toUpperCase()] || null; }
   if(!(auswahl && auswahl.l==="punkt" && auswahl.id===id)) return;
   let html = kopf(adr.country ? "Dieser Ort · "+adr.country : "Dieser Ort", name || `${fmt(la,3)}°, ${fmt(lo,3)}°`);
   if(wj){
@@ -1930,14 +1930,14 @@ async function punktInfo(ll){
       ${wert("Mond", mond[1]+" "+mond[0], true)}</div>
       <p style="font-size:.85rem;margin:10px 0 4px"><b>Die nächsten 7 Tage</b></p><div class="tage">${(d.time||[]).map((t,i)=>`<div><small>${new Date(t+"T12:00").toLocaleDateString("de-DE",{weekday:"short"})}</small><span>${wetterText(d.weather_code[i])[1]}</span><b>${Math.round(d.temperature_2m_max[i])}°</b><small>${Math.round(d.temperature_2m_min[i])}°</small><small>${d.precipitation_sum[i]>0.1?fmt(d.precipitation_sum[i],1)+" mm":"&nbsp;"}</small></div>`).join("")}</div>`;
   }
-  if(land){ const cur = Object.values(land.currencies||{})[0];
-    html += `<p style="font-size:.85rem;margin:12px 0 4px"><b>${esc(land.translations&&land.translations.deu&&land.translations.deu.common || land.name.common)}</b></p><div class="werte">
-      ${wert("Hauptstadt", (land.capital||["–"])[0])}${wert("Einwohner", fmt(land.population))}
-      ${wert("Fläche", fmt(land.area)+" km²")}${wert("Währung", cur ? `${cur.name}${cur.symbol?" ("+cur.symbol+")":""}` : "–")}
-      ${wert("Sprachen", Object.values(land.languages||{}).slice(0,4).join(", ")||"–", true)}</div>`; }
+  if(land){
+    html += `<p style="font-size:.85rem;margin:12px 16px 4px"><b>${esc((land.fl ? land.fl+" " : "")+land.n)}</b></p><div class="werte">
+      ${wert("Hauptstadt", land.h||"–")}${wert("Vorwahl", land.v||"–")}
+      ${wert("Fläche", land.f ? fmt(land.f)+" km²" : "–")}${wert("Währung", land.w||"–")}
+      ${wert("Sprachen", land.s||"–", true)}</div>`; }
   const nah = inDerNaehe(ll); window.__nah = nah;
   if(nah.length) html += `<p style="font-size:.85rem;margin:12px 16px 4px"><b>In der Nähe</b></p>` + nah.map((x, i) => `<button class="wert breit" data-nah="${i}" style="width:calc(100% - 32px);text-align:left;cursor:pointer;color:inherit;font:inherit"><b style="white-space:normal">${esc(x.t)}</b><span>${fmt(x.d, x.d<10?1:0)} km entfernt</span></button>`).join("");
-  html += `<p class="klein">Wetter: Open-Meteo · Ort: OpenStreetMap · Land: REST Countries. Tipp: Lange auf die Karte drücken (am PC Rechtsklick) zeigt diese Infos für jeden Punkt.</p>`;
+  html += `<p class="klein">Wetter: Open-Meteo · Ort: OpenStreetMap · Land: mledoze/countries. Tipp: Lange auf die Karte drücken (am PC Rechtsklick) zeigt diese Infos für jeden Punkt.</p>`;
   zeig(html);
 }
 map.on("contextmenu", e => { if(!messAktiv) punktInfo(e.latlng); });
