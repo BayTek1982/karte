@@ -263,7 +263,7 @@ body.light .links a,body.light .knopf{color:#0b4c55;background:rgba(47,216,230,.
 .raster figcaption button{background:none;border:0;color:#6f8597;font-size:1rem}
 body.relief #map .leaflet-tile-pane{filter:none!important}
 .ac.sel svg{filter:drop-shadow(0 0 6px var(--acc)) drop-shadow(0 0 2px #fff)}
-.ac.art-heli .rotor{transform-origin:12px 8.6px;animation:rotor .35s linear infinite}
+.ac.art-heli .rotor{transform-box:view-box;transform-origin:16px 12.4px;animation:rotor .35s linear infinite}
 @keyframes rotor{to{transform:rotate(360deg)}}
 .ac.art-mil svg{filter:drop-shadow(0 0 2px #a4c639) drop-shadow(0 1px 1px rgba(0,0,0,.7))}
 .milstern{position:absolute;right:-4px;top:-5px;font-size:10px;line-height:1;color:#fff;background:#3b4a12;border:1px solid #a4c639;border-radius:50%;width:13px;height:13px;display:grid;place-items:center;pointer-events:none}
@@ -520,7 +520,8 @@ $("themeMenu").addEventListener("click", e => { const b=e.target.closest("[data-
 const ORTE = [
   ["🏠","Niederbayern",[48.62,12.25],9],["🥨","Bayern",[48.95,11.4],7],["🇩🇪","Deutschland",[51.1,10.4],6],
   ["✈️","Flughafen München",[48.354,11.786],11],["⚓","Hamburger Hafen",[53.54,9.93],11],["🌊","Deutsche Bucht",[54.2,7.9],8],
-  ["⛵","Ostsee",[54.5,11.5],7],["🏔️","Bodensee",[47.62,9.37],10],["🇪🇺","Europa",[50,10],4],["🌍","Ganze Welt",[30,10],2]];
+  ["⛵","Ostsee",[54.5,11.5],7],["🏔️","Bodensee",[47.62,9.37],10],["🇪🇺","Europa",[50,10],4],["🌍","Ganze Welt",[30,10],2],
+  ["🌍","Afrika",[2,20],3],["🌏","Asien",[35,90],3],["🌎","Nordamerika",[45,-100],3],["🌎","Südamerika",[-18,-60],3],["🌏","Australien & Ozeanien",[-25,140],3],["🧊","Antarktis",[-78,20],2]];
 let favoriten = store.get("favoriten", []);
 function baueOrtMenu(){
   $("ortMenu").innerHTML = '<div class="mt">Meine Orte</div>' + favoriten.map((f,i)=>`<button data-f="${i}">⭐ ${esc(f.n)}<span class="x" data-fx="${i}" title="Löschen">✕</span></button>`).join("") +
