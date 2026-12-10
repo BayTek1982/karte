@@ -622,7 +622,9 @@ const FORM = {
   heli:  `<ellipse cx="16" cy="12.6" rx="5" ry="7"/><rect x="15" y="18.5" width="2" height="9.5" rx="1"/><rect x="11.8" y="26.6" width="8.4" height="2.2" rx="1.1"/>`};
 const NOTCODE = {"7500":"Entführung", "7600":"Funkausfall", "7700":"Notfall"};
 function flugNot(d){ if(NOTCODE[d.squawk]) return d.squawk+" "+NOTCODE[d.squawk]; return d.emergency && d.emergency!=="none" ? ({general:"Notfall", lifeguard:"Medizinischer Notfall", minfuel:"Wenig Treibstoff", nordo:"Funkausfall", unlawful:"Entführung", downed:"Abgestürzt"})[d.emergency] || "Notfall" : ""; }
-function flugSank(d){ return weltDaten && weltDaten.sanktion && d.hex ? weltDaten.sanktion[String(d.hex).toLowerCase().replace("~","")] || null : null; }
+function flugSank(d){ const S = weltDaten && weltDaten.sanktion; if(!S) return null;
+  const st = d.hex && flugStamm.get(d.hex), reg = String(d.r || (st && st.r) || "").replace(/-/g,"").toUpperCase();
+  return (S.hex ? S.hex[String(d.hex||"").toLowerCase().replace("~","")] : S[String(d.hex||"").toLowerCase()]) || (S.reg && reg ? S.reg[reg] : null) || null; }
 function flugSchluessel(d){ return hoeheFarbe(d.alt_baro)+flugArt(d)+flugNot(d)+(flugSank(d)?"S":"")+(zeigeLabels()?flugLabel(d):""); }
 const notGemeldet = new Set();
 function flugLabel(d){ const cs = (d.flight||"").trim() || d.r || ""; return cs ? cs + (d.t ? " · "+d.t : "") : (d.t||""); }

@@ -51,22 +51,24 @@ await teil("sanktion", async () => {
   // Lange Bemerkungen stehen in einer zweiten Datei (sdn_comments.csv) – anhängen
   const mehr = {};
   try { for (const z of csvZeilen(await holen("https://www.treasury.gov/ofac/downloads/sdn_comments.csv", "text", 90000))) if (z[0]) mehr[z[0]] = (mehr[z[0]] || "") + (z[1] || ""); } catch (e) { console.log("OFAC-Kommentare", e.message); }
-  const liste = {}; let flugzeuge = 0;
+  const liste = { hex: {}, reg: {} }; let flugzeuge = 0;
   for (const z of csvZeilen(text)) {
     const [nr, name, typ, prog] = z; const bem = (z[11] || "") + (mehr[nr] || "");
-    if (/aircraft/i.test(typ || "")) { flugzeuge++; if (flugzeuge < 4) console.log("OFAC-Beispiel:", JSON.stringify(z).slice(0, 600), "|", (mehr[nr] || "").slice(0, 300)); }
-    if (!/aircraft/i.test(typ || "") && !/Aircraft/i.test(bem)) continue;
-    const m = bem.match(/Mode S Transponder Code\s+([0-9A-Fa-f]{6,8})/i); if (!m) continue;
-    let code = m[1];
+    if (!/aircraft/i.test(typ || "")) continue;
+    flugzeuge++;
+    const m = bem.match(/Mode S Transponder Code\s+([0-9A-Fa-f]{6,8})/i);
+    let code = m ? m[1] : "";
     if (code.length === 8 && /^[0-7]+$/.test(code)) code = parseInt(code, 8).toString(16).padStart(6, "0"); // oktal angegeben
-    if (code.length !== 6) continue;
-    const kz = (bem.match(/Tail Number\s+([A-Z0-9-]+)/i) || [])[1] || "";
+    // Bei den meisten Flugzeugen ist der Name in der Liste das Kennzeichen (z. B. EP-GOL)
+    const kz = (bem.match(/Tail Number\s+([A-Z0-9-]+)/i) || [])[1] || ((name || "").trim().match(/^[A-Z0-9]{1,3}-?[A-Z0-9]{2,5}$/) || [])[0] || "";
     const modell = (bem.match(/Aircraft Model\s+([^;]+)/i) || [])[1] || "";
     const betreiber = (bem.match(/Aircraft Operator\s+([^;]+)/i) || [])[1] || "";
-    liste[code.toLowerCase()] = { n: (name || "").trim(), p: (prog || "").replace(/\]\s*\[/g, ", ").replace(/[\[\]]/g, "").trim(), k: kz, m: modell.trim(), b: betreiber.trim() };
+    const eintrag = { n: (name || "").trim(), p: (prog || "").replace(/\]\s*\[/g, ", ").replace(/[\[\]]/g, "").trim(), k: kz, m: modell.trim(), b: betreiber.trim() };
+    if (code.length === 6) liste.hex[code.toLowerCase()] = eintrag;
+    if (kz) liste.reg[kz.replace(/-/g, "").toUpperCase()] = eintrag;
   }
-  console.log("OFAC: Flugzeug-Einträge", flugzeuge, "mit Transponder", Object.keys(liste).length);
-  if (!Object.keys(liste).length) throw new Error("keine Flugzeuge in der Liste gefunden");
+  console.log("OFAC: Flugzeug-Einträge", flugzeuge, "mit Transponder", Object.keys(liste.hex).length, "mit Kennzeichen", Object.keys(liste.reg).length);
+  if (!Object.keys(liste.reg).length && !Object.keys(liste.hex).length) throw new Error("keine Flugzeuge in der Liste gefunden");
   return liste;
 });
 
@@ -112,8 +114,11 @@ await teil("netz", async () => {
   const j = await holen(`https://api.ioda.inetintel.cc.gatech.edu/v2/outages/summary?from=${von}&until=${bis}&entityType=country`);
   console.log("IODA:", JSON.stringify(j).slice(0, 400));
   let orte = {};
-  try { const rc = await holen("https://restcountries.com/v3.1/all?fields=cca2,latlng,name", "text"); console.log("Länder-Antwort:", rc.slice(0, 200));
-    for (const l of JSON.parse(rc)) orte[l.cca2] = { ll: l.latlng, n: (l.translations && l.translations.deu && l.translations.deu.common) || l.name.common }; } catch (e) { console.log("Länder", e.message); }
+  for (const u of ["https://restcountries.com/v3.1/all?fields=cca2,latlng,translations", "https://restcountries.com/v2/all?fields=alpha2Code,latlng,translations,name"]) {
+    try { const rc = JSON.parse(await holen(u, "text")); if (!Array.isArray(rc)) { console.log("Länder-Antwort:", JSON.stringify(rc).slice(0, 300)); continue; }
+      for (const l of rc) { const c = l.cca2 || l.alpha2Code; if (c && l.latlng && l.latlng.length) orte[c] = { ll: l.latlng, n: (l.translations && ((l.translations.deu && l.translations.deu.common) || l.translations.de)) || (l.name && (l.name.common || l.name)) }; }
+      if (Object.keys(orte).length) break; } catch (e) { console.log("Länder", u, e.message); }
+  }
   console.log("Länder:", Object.keys(orte).length);
   return (j.data || []).map(x => { const e = x.entity || {}, o = orte[(e.code || "").toUpperCase()];
     return o && o.ll ? { land: o.n || e.name, code: e.code, la: o.ll[0], lo: o.ll[1], wert: Math.round((x.scores && x.scores.overall) || 0), anzahl: x.event_cnt || 0 } : null; })
