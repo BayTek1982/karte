@@ -54,7 +54,7 @@ await teil("sanktion", async () => {
   const liste = {}; let flugzeuge = 0;
   for (const z of csvZeilen(text)) {
     const [nr, name, typ, prog] = z; const bem = (z[11] || "") + (mehr[nr] || "");
-    if (/aircraft/i.test(typ || "")) flugzeuge++;
+    if (/aircraft/i.test(typ || "")) { flugzeuge++; if (flugzeuge < 4) console.log("OFAC-Beispiel:", JSON.stringify(z).slice(0, 600), "|", (mehr[nr] || "").slice(0, 300)); }
     if (!/aircraft/i.test(typ || "") && !/Aircraft/i.test(bem)) continue;
     const m = bem.match(/Mode S Transponder Code\s+([0-9A-Fa-f]{6,8})/i); if (!m) continue;
     let code = m[1];
@@ -112,7 +112,8 @@ await teil("netz", async () => {
   const j = await holen(`https://api.ioda.inetintel.cc.gatech.edu/v2/outages/summary?from=${von}&until=${bis}&entityType=country`);
   console.log("IODA:", JSON.stringify(j).slice(0, 400));
   let orte = {};
-  try { for (const l of await holen("https://restcountries.com/v3.1/all?fields=cca2,latlng,translations,name")) orte[l.cca2] = { ll: l.latlng, n: (l.translations && l.translations.deu && l.translations.deu.common) || l.name.common }; } catch (e) { console.log("Länder", e.message); }
+  try { const rc = await holen("https://restcountries.com/v3.1/all?fields=cca2,latlng,name", "text"); console.log("Länder-Antwort:", rc.slice(0, 200));
+    for (const l of JSON.parse(rc)) orte[l.cca2] = { ll: l.latlng, n: (l.translations && l.translations.deu && l.translations.deu.common) || l.name.common }; } catch (e) { console.log("Länder", e.message); }
   console.log("Länder:", Object.keys(orte).length);
   return (j.data || []).map(x => { const e = x.entity || {}, o = orte[(e.code || "").toUpperCase()];
     return o && o.ll ? { land: o.n || e.name, code: e.code, la: o.ll[0], lo: o.ll[1], wert: Math.round((x.scores && x.scores.overall) || 0), anzahl: x.event_cnt || 0 } : null; })
