@@ -1,0 +1,141 @@
+// Sammelt kostenlose Welt-Daten für die Kompass Karte und speichert sie in out/welt.json:
+//  - sanktion: von den USA (OFAC) sanktionierte Flugzeuge (Transponder-Code → Name)
+//  - sturm:    aktive tropische Wirbelstürme mit Zugbahn und Vorhersagekegel (GDACS)
+//  - vulkan:   Vulkane der Erde mit letztem Ausbruch (Smithsonian GVP)
+//  - netz:     Internet-Ausfälle pro Land der letzten 24 Stunden (IODA)
+//  - news:     Weltnachrichten der letzten Stunde mit Ort (GDELT)
+// Jeder Teil wird einzeln abgefangen – fällt eine Quelle aus, bleiben die anderen erhalten.
+// Läuft per GitHub Actions alle 30 Minuten; die Datei landet im Zweig "welt".
+import { writeFile, mkdir, readFile } from "node:fs/promises";
+import { execFileSync } from "node:child_process";
+
+const UA = { "User-Agent": "kompass-karte (karte.kompassapps.de)" };
+const holen = async (url, art = "json", ms = 60000) => {
+  const r = await fetch(url, { headers: UA, signal: AbortSignal.timeout(ms) });
+  if (!r.ok) throw new Error(`HTTP ${r.status} bei ${url}`);
+  return art === "json" ? r.json() : art === "text" ? r.text() : Buffer.from(await r.arrayBuffer());
+};
+const aus = { stand: new Date().toISOString(), fehler: {} };
+const r4 = x => Math.round(x * 1e4) / 1e4;
+
+// Alte Datei als Ersatz, falls eine Quelle ausfällt
+let alt = {};
+try { alt = JSON.parse(await (await fetch("https://raw.githubusercontent.com/" + (process.env.GITHUB_REPOSITORY || "BayTek1982/karte") + "/welt/welt.json")).text()); } catch {}
+
+async function teil(name, fn) {
+  try { aus[name] = await fn(); console.log(name, "ok", Array.isArray(aus[name]) ? aus[name].length : Object.keys(aus[name]).length); }
+  catch (e) { aus.fehler[name] = String(e.message || e); aus[name] = alt[name] || (name === "sanktion" ? {} : []); console.log(name, "FEHLER", e.message); }
+}
+
+// ---------- CSV-Leser (mit Anführungszeichen) ----------
+function csvZeilen(text) {
+  const zeilen = []; let z = [], f = "", q = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (q) { if (c === '"') { if (text[i + 1] === '"') { f += '"'; i++; } else q = false; } else f += c; }
+    else if (c === '"') q = true; else if (c === ",") { z.push(f); f = ""; }
+    else if (c === "\n" || c === "\r") { if (c === "\r" && text[i + 1] === "\n") i++; z.push(f); zeilen.push(z); z = []; f = ""; }
+    else f += c;
+  }
+  if (f || z.length) { z.push(f); zeilen.push(z); }
+  return zeilen;
+}
+
+// ---------- 1. Sanktionierte Flugzeuge (OFAC SDN-Liste) ----------
+await teil("sanktion", async () => {
+  let text = "";
+  for (const u of ["https://www.treasury.gov/ofac/downloads/sdn.csv", "https://sanctionslistservice.ofac.treas.gov/api/PublicationPreview/exports/SDN.CSV"]) {
+    try { text = await holen(u, "text", 90000); if (text.length > 100000) break; } catch (e) { console.log("OFAC", u, e.message); }
+  }
+  if (!text) throw new Error("OFAC-Liste nicht erreichbar");
+  const liste = {};
+  for (const z of csvZeilen(text)) {
+    const [, name, typ, prog, , , , , , , , bem = ""] = z;
+    if (!/aircraft/i.test(typ || "") && !/Aircraft/i.test(bem)) continue;
+    const m = bem.match(/Mode S Transponder Code\s+([0-9A-Fa-f]{6,8})/i); if (!m) continue;
+    let code = m[1];
+    if (code.length === 8 && /^[0-7]+$/.test(code)) code = parseInt(code, 8).toString(16).padStart(6, "0"); // oktal angegeben
+    if (code.length !== 6) continue;
+    const kz = (bem.match(/Tail Number\s+([A-Z0-9-]+)/i) || [])[1] || "";
+    const modell = (bem.match(/Aircraft Model\s+([^;]+)/i) || [])[1] || "";
+    const betreiber = (bem.match(/Aircraft Operator\s+([^;]+)/i) || [])[1] || "";
+    liste[code.toLowerCase()] = { n: (name || "").trim(), p: (prog || "").replace(/\]\s*\[/g, ", ").replace(/[\[\]]/g, "").trim(), k: kz, m: modell.trim(), b: betreiber.trim() };
+  }
+  if (!Object.keys(liste).length) throw new Error("keine Flugzeuge in der Liste gefunden");
+  return liste;
+});
+
+// ---------- 2. Tropische Wirbelstürme (GDACS) ----------
+await teil("sturm", async () => {
+  const bis = new Date(), von = new Date(Date.now() - 10 * 864e5), d = x => x.toISOString().slice(0, 10);
+  const j = await holen(`https://www.gdacs.org/gdacsapi/api/events/geteventlist/SEARCH?eventlist=TC&fromDate=${d(von)}&toDate=${d(bis)}`);
+  const stuerme = [];
+  for (const f of (j.features || [])) {
+    const p = f.properties || {};
+    if (p.iscurrent === "false" || p.iscurrent === false) continue;
+    if (Date.now() - Date.parse(p.todate || p.fromdate || 0) > 3 * 864e5) continue;
+    const s = { id: p.eventid, ep: p.episodeid, name: p.eventname || p.name, stufe: p.alertlevel, staerke: p.severitydata && p.severitydata.severitytext,
+      land: p.country, von: p.fromdate, bis: p.todate, link: p.url && p.url.report, pos: f.geometry && f.geometry.coordinates, geo: null };
+    try {
+      const g = await holen(`https://www.gdacs.org/gdacsapi/api/polygons/getgeometry?eventtype=TC&eventid=${p.eventid}&episodeid=${p.episodeid}`);
+      s.geo = { type: "FeatureCollection", features: (g.features || []).map(x => ({ type: "Feature", geometry: kuerze(x.geometry),
+        properties: { c: (x.properties && (x.properties.Class || x.properties.class)) || "", t: x.properties && (x.properties.trackdate || x.properties.polygondate || ""), w: x.properties && (x.properties.windspeed || x.properties.wind_speed || "") } })) };
+    } catch (e) { console.log("Sturm-Geometrie", p.eventid, e.message); }
+    stuerme.push(s);
+  }
+  return stuerme;
+});
+function kuerze(g) { // Koordinaten auf 4 Stellen runden, damit die Datei klein bleibt
+  if (!g) return g; const r = c => typeof c[0] === "number" ? [r4(c[0]), r4(c[1])] : c.map(r);
+  return { type: g.type, coordinates: r(g.coordinates) };
+}
+
+// ---------- 3. Vulkane (Smithsonian Global Volcanism Program) ----------
+await teil("vulkan", async () => {
+  const j = await holen("https://webservices.volcano.si.edu/geoserver/GVP-VOTW/ows?service=WFS&version=2.0.0&request=GetFeature&typeName=GVP-VOTW:Smithsonian_VOTW_Holocene_Volcanoes&outputFormat=application/json", "json", 120000);
+  const nimm = (p, ...n) => { for (const k of n) if (p[k] != null && p[k] !== "") return p[k]; return null; };
+  return (j.features || []).filter(f => f.geometry).map(f => { const p = f.properties || {}, c = f.geometry.coordinates;
+    return [r4(c[1]), r4(c[0]), nimm(p, "Volcano_Name", "VolcanoName", "name"), nimm(p, "Country", "country"), nimm(p, "Primary_Volcano_Type", "PrimaryVolcanoType"),
+      nimm(p, "Last_Eruption_Year", "LastEruptionYear"), nimm(p, "Elevation", "elevation"), nimm(p, "Volcano_Number", "VolcanoNumber")]; });
+});
+
+// ---------- 4. Internet-Ausfälle pro Land (IODA, Georgia Tech) ----------
+await teil("netz", async () => {
+  const bis = Math.floor(Date.now() / 1000), von = bis - 24 * 3600;
+  const j = await holen(`https://api.ioda.inetintel.cc.gatech.edu/v2/outages/summary?from=${von}&until=${bis}&entityType=country`);
+  let orte = {};
+  try { for (const l of await holen("https://restcountries.com/v3.1/all?fields=cca2,latlng,translations,name")) orte[l.cca2] = { ll: l.latlng, n: (l.translations && l.translations.deu && l.translations.deu.common) || l.name.common }; } catch {}
+  return (j.data || []).map(x => { const e = x.entity || {}, o = orte[(e.code || "").toUpperCase()];
+    return o && o.ll ? { land: o.n || e.name, code: e.code, la: o.ll[0], lo: o.ll[1], wert: Math.round((x.scores && x.scores.overall) || 0), anzahl: x.event_cnt || 0 } : null; })
+    .filter(Boolean).sort((a, b) => b.wert - a.wert).slice(0, 60);
+});
+
+// ---------- 5. Weltnachrichten mit Ort (GDELT, letzte Stunde) ----------
+await teil("news", async () => {
+  const letzt = await holen("http://data.gdeltproject.org/gdeltv2/lastupdate.txt", "text");
+  const m = letzt.match(/(\d{14})\.export\.CSV\.zip/); if (!m) throw new Error("GDELT: keine aktuelle Datei");
+  const t0 = Date.UTC(+m[1].slice(0, 4), +m[1].slice(4, 6) - 1, +m[1].slice(6, 8), +m[1].slice(8, 10), +m[1].slice(10, 12));
+  const nachUrl = new Map();
+  for (let i = 0; i < 4; i++) {
+    const t = new Date(t0 - i * 15 * 60000), stempel = t.toISOString().replace(/[-:T]/g, "").slice(0, 12) + "00";
+    try {
+      const zip = await holen(`http://data.gdeltproject.org/gdeltv2/${stempel}.export.CSV.zip`, "bin");
+      await writeFile("/tmp/gdelt.zip", zip);
+      const csv = execFileSync("unzip", ["-p", "/tmp/gdelt.zip"], { maxBuffer: 200e6 }).toString("utf8");
+      for (const z of csv.split("\n")) {
+        const f = z.split("\t"); if (f.length < 61) continue;
+        const la = +f[56], lo = +f[57], url = f[60]; if (!url || !isFinite(la) || !isFinite(lo) || (la === 0 && lo === 0)) continue;
+        const artikel = +f[33] || 0, alt2 = nachUrl.get(url);
+        if (!alt2 || artikel > alt2.a) nachUrl.set(url, { u: url, la: r4(la), lo: r4(lo), ort: f[52], land: f[53], code: f[28], quad: +f[29], ton: Math.round(+f[34] * 10) / 10, a: artikel, z: t.getTime() });
+      }
+    } catch (e) { console.log("GDELT", stempel, e.message); }
+  }
+  const titel = u => { try { const p = new URL(u); const teile = p.pathname.split("/").filter(Boolean); let s = teile.sort((a, b) => b.length - a.length)[0] || "";
+      s = decodeURIComponent(s).replace(/\.(s?html?|php|aspx?)$/i, "").replace(/[-_+]+/g, " ").replace(/\b\d{5,}\b/g, "").trim();
+      return { t: s.length > 12 && /[a-zäöü]/i.test(s) ? s.charAt(0).toUpperCase() + s.slice(1) : "", q: p.hostname.replace(/^www\./, "") }; } catch { return { t: "", q: "" }; } };
+  return [...nachUrl.values()].sort((a, b) => b.a - a.a).slice(0, 500).map(n => ({ ...n, ...titel(n.u) }));
+});
+
+await mkdir("out", { recursive: true });
+await writeFile("out/welt.json", JSON.stringify(aus));
+console.log("Fertig, Fehler:", aus.fehler);

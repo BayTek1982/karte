@@ -1,0 +1,37 @@
+name: Unterseekabel aktualisieren
+on:
+  schedule:
+    - cron: "23 4 * * 1"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - scripts/kabel.mjs
+      - .github/workflows/kabel.yml
+permissions:
+  contents: write
+concurrency:
+  group: kabel
+  cancel-in-progress: true
+jobs:
+  kabel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Daten holen
+        run: node scripts/kabel.mjs
+      - name: In eigenen Zweig "kabel" speichern (ohne Verlauf, damit das Repo klein bleibt)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          cd out
+          git init -q -b kabel
+          git config user.name "kompass-bot"
+          git config user.email "kompass-bot@users.noreply.github.com"
+          git add kabel.json
+          git commit -q -m "Daten $(date -u +%Y-%m-%dT%H:%MZ)"
+          git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" kabel
