@@ -48,9 +48,13 @@ await teil("sanktion", async () => {
     try { text = await holen(u, "text", 90000); if (text.length > 100000) break; } catch (e) { console.log("OFAC", u, e.message); }
   }
   if (!text) throw new Error("OFAC-Liste nicht erreichbar");
-  const liste = {};
+  // Lange Bemerkungen stehen in einer zweiten Datei (sdn_comments.csv) – anhängen
+  const mehr = {};
+  try { for (const z of csvZeilen(await holen("https://www.treasury.gov/ofac/downloads/sdn_comments.csv", "text", 90000))) if (z[0]) mehr[z[0]] = (mehr[z[0]] || "") + (z[1] || ""); } catch (e) { console.log("OFAC-Kommentare", e.message); }
+  const liste = {}; let flugzeuge = 0;
   for (const z of csvZeilen(text)) {
-    const [, name, typ, prog, , , , , , , , bem = ""] = z;
+    const [nr, name, typ, prog] = z; const bem = (z[11] || "") + (mehr[nr] || "");
+    if (/aircraft/i.test(typ || "")) flugzeuge++;
     if (!/aircraft/i.test(typ || "") && !/Aircraft/i.test(bem)) continue;
     const m = bem.match(/Mode S Transponder Code\s+([0-9A-Fa-f]{6,8})/i); if (!m) continue;
     let code = m[1];
@@ -61,6 +65,7 @@ await teil("sanktion", async () => {
     const betreiber = (bem.match(/Aircraft Operator\s+([^;]+)/i) || [])[1] || "";
     liste[code.toLowerCase()] = { n: (name || "").trim(), p: (prog || "").replace(/\]\s*\[/g, ", ").replace(/[\[\]]/g, "").trim(), k: kz, m: modell.trim(), b: betreiber.trim() };
   }
+  console.log("OFAC: Flugzeug-Einträge", flugzeuge, "mit Transponder", Object.keys(liste).length);
   if (!Object.keys(liste).length) throw new Error("keine Flugzeuge in der Liste gefunden");
   return liste;
 });
@@ -68,7 +73,9 @@ await teil("sanktion", async () => {
 // ---------- 2. Tropische Wirbelstürme (GDACS) ----------
 await teil("sturm", async () => {
   const bis = new Date(), von = new Date(Date.now() - 10 * 864e5), d = x => x.toISOString().slice(0, 10);
-  const j = await holen(`https://www.gdacs.org/gdacsapi/api/events/geteventlist/SEARCH?eventlist=TC&fromDate=${d(von)}&toDate=${d(bis)}`);
+  const roh = await holen(`https://www.gdacs.org/gdacsapi/api/events/geteventlist/SEARCH?eventlist=TC&fromDate=${d(von)}&toDate=${d(bis)}`, "text");
+  if (!roh.trim()) return []; // GDACS antwortet leer, wenn kein Sturm aktiv ist
+  const j = JSON.parse(roh);
   const stuerme = [];
   for (const f of (j.features || [])) {
     const p = f.properties || {};
@@ -103,8 +110,10 @@ await teil("vulkan", async () => {
 await teil("netz", async () => {
   const bis = Math.floor(Date.now() / 1000), von = bis - 24 * 3600;
   const j = await holen(`https://api.ioda.inetintel.cc.gatech.edu/v2/outages/summary?from=${von}&until=${bis}&entityType=country`);
+  console.log("IODA:", JSON.stringify(j).slice(0, 400));
   let orte = {};
-  try { for (const l of await holen("https://restcountries.com/v3.1/all?fields=cca2,latlng,translations,name")) orte[l.cca2] = { ll: l.latlng, n: (l.translations && l.translations.deu && l.translations.deu.common) || l.name.common }; } catch {}
+  try { for (const l of await holen("https://restcountries.com/v3.1/all?fields=cca2,latlng,translations,name")) orte[l.cca2] = { ll: l.latlng, n: (l.translations && l.translations.deu && l.translations.deu.common) || l.name.common }; } catch (e) { console.log("Länder", e.message); }
+  console.log("Länder:", Object.keys(orte).length);
   return (j.data || []).map(x => { const e = x.entity || {}, o = orte[(e.code || "").toUpperCase()];
     return o && o.ll ? { land: o.n || e.name, code: e.code, la: o.ll[0], lo: o.ll[1], wert: Math.round((x.scores && x.scores.overall) || 0), anzahl: x.event_cnt || 0 } : null; })
     .filter(Boolean).sort((a, b) => b.wert - a.wert).slice(0, 60);
@@ -116,11 +125,12 @@ await teil("news", async () => {
   const m = letzt.match(/(\d{14})\.export\.CSV\.zip/); if (!m) throw new Error("GDELT: keine aktuelle Datei");
   const t0 = Date.UTC(+m[1].slice(0, 4), +m[1].slice(4, 6) - 1, +m[1].slice(6, 8), +m[1].slice(8, 10), +m[1].slice(10, 12));
   const nachUrl = new Map();
-  for (let i = 0; i < 4; i++) {
+  let geschafft = 0;
+  for (let i = 0; i < 10 && geschafft < 4; i++) {
     const t = new Date(t0 - i * 15 * 60000), stempel = t.toISOString().replace(/[-:T]/g, "").slice(0, 12) + "00";
     try {
       const zip = await holen(`http://data.gdeltproject.org/gdeltv2/${stempel}.export.CSV.zip`, "bin");
-      await writeFile("/tmp/gdelt.zip", zip);
+      await writeFile("/tmp/gdelt.zip", zip); geschafft++;
       const csv = execFileSync("unzip", ["-p", "/tmp/gdelt.zip"], { maxBuffer: 200e6 }).toString("utf8");
       for (const z of csv.split("\n")) {
         const f = z.split("\t"); if (f.length < 61) continue;
