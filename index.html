@@ -4,6 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Kompass Karte – Live-Weltkarte</title>
+<meta property="og:type" content="website">
+<meta property="og:locale" content="de_DE">
+<meta property="og:title" content="Kompass Karte – Live-Weltkarte">
+<meta property="og:description" content="Live-Weltkarte: Flugzeuge, Schiffe, Satelliten und Webcams in Echtzeit – Schwerpunkt Deutschland und Bayern.">
+<meta property="og:url" content="https://karte.kompassapps.de/">
+<meta property="og:image" content="https://karte.kompassapps.de/vorschau.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="description" content="Live-Weltkarte: Flugzeuge, Schiffe, Satelliten und Webcams in Echtzeit – Schwerpunkt Deutschland und Bayern.">
 <meta name="theme-color" content="#0a0d12">
 <link rel="manifest" href="manifest.webmanifest">
@@ -11,7 +20,7 @@
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="stylesheet" href="leaflet/leaflet.css">
 <style>
 /* Kompass Dark – Live-Karte. Akzentfarben je Ebene: Flugzeuge Orange, Schiffe Blau, Satelliten Lila, Webcams Grün */
 :root{--bg:#0a0d12;--card:#0f1620;--card2:#0b1118;--line:#1b2532;--txt:#dfe6ef;--mut:#7f8b9c;
@@ -390,7 +399,7 @@ body.relief #map .leaflet-tile-pane{filter:none!important}
   </div>
 </div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="leaflet/leaflet.js"></script>
 <script>
 {
 // ---------- Grundlagen ----------
@@ -2503,5 +2512,6 @@ for(const l of Object.keys(gruppe)) setEbene(l, !!ebenen[l]);
 if("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(()=>{}));
 }
 </script>
+<style id="schmal">@media(max-width:380px){.top{gap:4px}.top .ib{width:36px;height:36px}.top .zurueck{max-width:34px;overflow:hidden;padding:0 11px;white-space:nowrap}.top .sp{display:none}.top .brand{margin-right:auto}}</style>
 </body>
 </html>
