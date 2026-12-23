@@ -185,7 +185,7 @@ await teil("news", async () => {
       s = decodeURIComponent(s).replace(/\.(s?html?|php|aspx?)$/i, "").replace(/[-_+]+/g, " ").replace(/\b\d{5,}\b/g, "").replace(/\s+/g, " ")
         .replace(/^[\s.]+/, "").replace(/^(19|20)\d\d \d{1,2} \d{1,2}\s+/, "").replace(/^\d{1,2} \d{1,2} (19|20)\d\d\s+/, "").trim();
       return { t: s.length > 12 && /[a-zäöü]/i.test(s) ? s.charAt(0).toUpperCase() + s.slice(1) : "", q: p.hostname.replace(/^www\./, "") }; } catch { return { t: "", q: "" }; } };
-  return [...nachUrl.values()].sort((a, b) => b.a - a.a).slice(0, 500).map(n => ({ ...n, ...titel(n.u) }));
+  return [...nachUrl.values()].sort((a, b) => b.a - a.a).map(n => ({ ...n, ...titel(n.u) })).filter(n => n.t).slice(0, 500); // Meldungen ohne lesbaren Titel weglassen
 });
 
 await mkdir("out", { recursive: true });

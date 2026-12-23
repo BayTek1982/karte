@@ -1,5 +1,6 @@
-const CACHE = "karte-v25-k22";
-const FILES = ["./", "index.html", "manifest.webmanifest", "icons/icon-180.png", "icons/icon-192.png", "icons/icon-512.png"];
+const CACHE = "karte-v26";
+const FILES = ["./", "index.html", "manifest.webmanifest", "icons/icon-180.png", "icons/icon-192.png", "icons/icon-512.png",
+  "leaflet/leaflet.js", "leaflet/leaflet.css", "leaflet/satellite.min.js", "schrift/inter-latin-wght-normal.woff2", "schrift/jetbrains-mono-latin-wght-normal.woff2"];
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
 });
