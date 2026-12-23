@@ -1,0 +1,8 @@
+name: Test
+on: {push: {branches: [test-quellen]}}
+jobs:
+  t:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: node test.mjs
