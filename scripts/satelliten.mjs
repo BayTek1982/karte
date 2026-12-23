@@ -1,5 +1,5 @@
 // Holt die Bahndaten (TLE) von CelesTrak und speichert sie für die Karte.
-// Läuft per GitHub Actions alle 6 Stunden – so wird CelesTrak nur selten abgefragt.
+// Läuft per GitHub Actions alle 6 Stunden, gespeichert im Zweig „satelliten“ – so wird CelesTrak nur selten abgefragt.
 import { writeFile, mkdir } from "node:fs/promises";
 
 const GRUPPEN = ["stations", "visual", "gps-ops", "galileo", "weather"];
@@ -18,7 +18,7 @@ async function hole(gruppe) {
   return liste;
 }
 
-await mkdir("data", { recursive: true });
+await mkdir("out", { recursive: true });
 const stand = new Date().toISOString();
 
 const alle = [];
@@ -27,8 +27,8 @@ for (const g of GRUPPEN) {
   console.log(`${g}: ${l.length}`);
   alle.push(...l);
 }
-await writeFile("data/satelliten.json", JSON.stringify({ stand, sats: alle }));
+await writeFile("out/satelliten.json", JSON.stringify({ stand, sats: alle }));
 
 const starlink = await hole("starlink");
 console.log(`starlink: ${starlink.length}`);
-await writeFile("data/starlink.json", JSON.stringify({ stand, sats: starlink }));
+await writeFile("out/starlink.json", JSON.stringify({ stand, sats: starlink }));

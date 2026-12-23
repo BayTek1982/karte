@@ -27,6 +27,9 @@ async function teil(name, fn) {
   catch (e) { aus.fehler[name] = String(e.message || e); aus[name] = alt[name] || (name === "sanktion" || name === "laender" ? {} : []); console.log(name, "FEHLER", e.message); }
 }
 
+// Sprachen und Währungen auf Deutsch (aus der eingebauten Sprachdatenbank von Node)
+function deutsch(art, code, sonst) { try { const n = new Intl.DisplayNames("de", { type: art, fallback: "none" }).of(art === "language" ? new Intl.Locale(code).toString() : code); return n || sonst; } catch { return sonst; } }
+
 // ---------- CSV-Leser (mit Anführungszeichen) ----------
 function csvZeilen(text) {
   const zeilen = []; let z = [], f = "", q = false;
@@ -75,15 +78,14 @@ await teil("sanktion", async () => {
 // ---------- 2. Tropische Wirbelstürme (GDACS) ----------
 await teil("sturm", async () => {
   const bis = new Date(), von = new Date(Date.now() - 10 * 864e5), d = x => x.toISOString().slice(0, 10);
-  const roh = await holen(`https://www.gdacs.org/gdacsapi/api/events/geteventlist/SEARCH?eventlist=TC&fromDate=${d(von)}&toDate=${d(bis)}`, "text");
-  if (!roh.trim()) return []; // GDACS antwortet leer, wenn kein Sturm aktiv ist
-  const j = JSON.parse(roh);
+  const roh = await holen(`https://www.gdacs.org/gdacsapi/api/events/geteventlist/SEARCH?eventlist=TC&fromdate=${d(von)}&todate=${d(bis)}&alertlevel=red;orange;green`, "text");
+  const j = roh.trim() ? JSON.parse(roh) : { features: [] };
   const stuerme = [];
   for (const f of (j.features || [])) {
     const p = f.properties || {};
     if (p.iscurrent === "false" || p.iscurrent === false) continue;
     if (Date.now() - Date.parse(p.todate || p.fromdate || 0) > 3 * 864e5) continue;
-    const s = { id: p.eventid, ep: p.episodeid, name: p.eventname || p.name, stufe: p.alertlevel, staerke: p.severitydata && p.severitydata.severitytext,
+    const s = { id: p.eventid, ep: p.episodeid, name: p.eventname || p.name, stufe: p.alertlevel, kmh: p.severitydata && p.severitydata.severity ? Math.round(p.severitydata.severity) : null,
       land: p.country, von: p.fromdate, bis: p.todate, link: p.url && p.url.report, pos: f.geometry && f.geometry.coordinates, geo: null };
     try {
       const g = await holen(`https://www.gdacs.org/gdacsapi/api/polygons/getgeometry?eventtype=TC&eventid=${p.eventid}&episodeid=${p.episodeid}`);
@@ -92,6 +94,20 @@ await teil("sturm", async () => {
     } catch (e) { console.log("Sturm-Geometrie", p.eventid, e.message); }
     stuerme.push(s);
   }
+  // Zweite Quelle: NASA EONET – ergänzt Stürme, die GDACS nicht (oder noch nicht) meldet
+  try {
+    const e = await holen("https://eonet.gsfc.nasa.gov/api/v3/events?status=open&days=30&category=severeStorms");
+    for (const x of e.events || []) {
+      const spur = (x.geometry || []).filter(g => g.type === "Point"), l = spur[spur.length - 1];
+      if (!l || Date.now() - Date.parse(l.date) > 3 * 864e5) continue;
+      const [lo, la] = l.coordinates;
+      if (stuerme.some(s => s.pos && Math.abs(s.pos[1] - la) < 6 && Math.abs(((s.pos[0] - lo + 540) % 360) - 180) < 6)) continue;
+      const kmh = l.magnitudeValue ? Math.round(l.magnitudeValue * 1.852) : null;
+      const linie = spur.map(g => [r4(g.coordinates[0]), r4(g.coordinates[1])]);
+      stuerme.push({ id: x.id, name: x.title, stufe: kmh >= 178 ? "Red" : kmh >= 118 ? "Orange" : "Green", kmh, land: "", von: spur[0].date, bis: l.date, link: x.link, pos: [lo, la], q: "NASA EONET",
+        geo: linie.length > 1 ? { type: "FeatureCollection", features: [{ type: "Feature", geometry: { type: "LineString", coordinates: linie }, properties: { c: "Line" } }] } : null });
+    }
+  } catch (e) { console.log("EONET-Stürme", e.message); if (!roh.trim()) throw new Error("keine Sturmquelle erreichbar"); }
   return stuerme;
 });
 function kuerze(g) { // Koordinaten auf 4 Stellen runden, damit die Datei klein bleibt
@@ -112,25 +128,36 @@ await teil("vulkan", async () => {
 await teil("laender", async () => {
   const j = await holen("https://raw.githubusercontent.com/mledoze/countries/master/countries.json", "json", 60000);
   const aus2 = {};
-  for (const l of j) { if (!l.cca2 || !l.latlng) continue; const cur = Object.entries(l.currencies || {})[0];
+  for (const l of j) { if (!l.cca2 || !l.latlng) continue; const cur = Object.entries(l.currencies || {})[0]; if (cur) cur[1] = { ...cur[1], name: deutsch("currency", cur[0], cur[1].name) };
     aus2[l.cca2] = { n: (l.translations && l.translations.deu && l.translations.deu.common) || l.name.common, la: l.latlng[0], lo: l.latlng[1], h: (l.capital || [])[0] || "",
-      f: l.area || null, w: cur ? `${cur[1].name}${cur[1].symbol ? " (" + cur[1].symbol + ")" : ""}` : "", s: Object.values(l.languages || {}).slice(0, 4).join(", "),
+      f: l.area || null, w: cur ? `${cur[1].name}${cur[1].symbol ? " (" + cur[1].symbol + ")" : ""}` : "", s: Object.keys(l.languages || {}).slice(0, 4).map(k => deutsch("language", k, l.languages[k])).join(", "),
       v: l.idd && l.idd.root ? l.idd.root + ((l.idd.suffixes || []).length === 1 ? l.idd.suffixes[0] : "") : "", fl: l.flag || "" }; }
   if (!Object.keys(aus2).length) throw new Error("keine Länder");
   return aus2;
+});
+
+// ---------- Gerade gemeldete Ausbrüche (NASA EONET) ----------
+await teil("ausbruch", async () => {
+  const e = await holen("https://eonet.gsfc.nasa.gov/api/v3/events?status=open&days=90&category=volcanoes");
+  return (e.events || []).map(x => { const g = (x.geometry || []).filter(g => g.type === "Point").pop();
+    return g ? { n: x.title.split(",")[0].replace(/ Volcano$/, ""), la: r4(g.coordinates[1]), lo: r4(g.coordinates[0]), z: g.date } : null; }).filter(Boolean);
 });
 
 // ---------- 4. Internet-Ausfälle pro Land (IODA, Georgia Tech) ----------
 await teil("netz", async () => {
   const bis = Math.floor(Date.now() / 1000), von = bis - 24 * 3600;
   const j = await holen(`https://api.ioda.inetintel.cc.gatech.edu/v2/outages/summary?from=${von}&until=${bis}&entityType=country`);
-  console.log("IODA-Beispiel:", JSON.stringify((j.data || [])[0] || {}).slice(0, 300));
   let orte = {};
   for (const [c, l] of Object.entries(aus.laender || {})) orte[c] = { ll: [l.la, l.lo], n: l.n };
   console.log("Länder:", Object.keys(orte).length);
-  return (j.data || []).map(x => { const e = x.entity || {}, o = orte[(e.code || "").toUpperCase()];
-    return o && o.ll ? { land: o.n || e.name, code: e.code, la: o.ll[0], lo: o.ll[1], wert: Math.round((x.scores && (x.scores.overall ?? Math.max(0, ...Object.values(x.scores).filter(v => typeof v === "number")))) || 0), anzahl: x.event_cnt || 0 } : null; })
-    .filter(Boolean).sort((a, b) => b.wert - a.wert).slice(0, 60);
+  // „overall“ ist ein Produkt der Einzelwerte und nicht vergleichbar. Darum zählt der stärkste Einzelwert.
+  // Der Wert „merit-nt“ allein schlägt auch bei großen, gesunden Netzen an (z. B. Deutschland) und reicht nicht.
+  return (j.data || []).map(x => {
+    const e = x.entity || {}, o = orte[(e.code || "").toUpperCase()]; if (!o || !o.ll) return null;
+    const w = Object.entries(x.scores || {}).filter(([k, v]) => k !== "overall" && !k.startsWith("merit") && typeof v === "number" && v > 0).map(([, v]) => v);
+    const wert = Math.max(0, ...w); if (wert < 10000) return null;
+    return { land: o.n || e.name, code: e.code, la: o.ll[0], lo: o.ll[1], wert: Math.round(wert), anzahl: x.event_cnt || 0, stufe: w.length > 1 ? 3 : wert >= 18000 ? 2 : 1 };
+  }).filter(Boolean).sort((a, b) => b.stufe - a.stufe || b.wert - a.wert);
 });
 
 // ---------- 5. Weltnachrichten mit Ort (GDELT, letzte Stunde) ----------
@@ -155,7 +182,8 @@ await teil("news", async () => {
     } catch (e) { console.log("GDELT", stempel, e.message); }
   }
   const titel = u => { try { const p = new URL(u); const teile = p.pathname.split("/").filter(Boolean); let s = teile.sort((a, b) => b.length - a.length)[0] || "";
-      s = decodeURIComponent(s).replace(/\.(s?html?|php|aspx?)$/i, "").replace(/[-_+]+/g, " ").replace(/\b\d{5,}\b/g, "").trim();
+      s = decodeURIComponent(s).replace(/\.(s?html?|php|aspx?)$/i, "").replace(/[-_+]+/g, " ").replace(/\b\d{5,}\b/g, "").replace(/\s+/g, " ")
+        .replace(/^[\s.]+/, "").replace(/^(19|20)\d\d \d{1,2} \d{1,2}\s+/, "").replace(/^\d{1,2} \d{1,2} (19|20)\d\d\s+/, "").trim();
       return { t: s.length > 12 && /[a-zäöü]/i.test(s) ? s.charAt(0).toUpperCase() + s.slice(1) : "", q: p.hostname.replace(/^www\./, "") }; } catch { return { t: "", q: "" }; } };
   return [...nachUrl.values()].sort((a, b) => b.a - a.a).slice(0, 500).map(n => ({ ...n, ...titel(n.u) }));
 });

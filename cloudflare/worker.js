@@ -6,6 +6,8 @@
 //   WINDY_KEY       – Webcams laufen dann auf allen Geräten ohne eigenen Schlüssel
 //   OPENSKY_ID      – Client-ID von opensky-network.org (für „alle Flugzeuge der Welt“)
 //   OPENSKY_SECRET  – das dazugehörige Client-Secret
+//   GITHUB_TOKEN    – startet die Datenabrufe bei GitHub pünktlich (dazu Trigger → Cron „*/20 * * * *“)
+const REPO = "BayTek1982/karte";
 const ERLAUBT = ["https://karte.kompassapps.de"];
 const FLUG = ["https://api.adsb.lol", "https://api.airplanes.live", "https://opendata.adsb.fi/api"];
 const WINDY = "https://api.windy.com/webcams/api/v3";
@@ -26,7 +28,25 @@ async function openskyToken(env) {
   return token;
 }
 
+// ---- Pünktlicher Anstoß der GitHub-Abläufe (GitHubs eigener Zeitplan verspätet sich oft um Stunden)
+async function anstossen(ablauf, env) {
+  const r = await fetch(`https://api.github.com/repos/${REPO}/actions/workflows/${ablauf}.yml/dispatches`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${env.GITHUB_TOKEN}`, Accept: "application/vnd.github+json", "User-Agent": "kompass-karte", "X-GitHub-Api-Version": "2022-11-28" },
+    body: JSON.stringify({ ref: "main" }),
+  });
+  if (!r.ok) throw new Error(`${ablauf}: GitHub antwortet ${r.status}`);
+}
+
 export default {
+  async scheduled(ereignis, env, ctx) {
+    if (!env.GITHUB_TOKEN) throw new Error("Secret GITHUB_TOKEN fehlt");
+    const t = new Date(ereignis.scheduledTime), h = t.getUTCHours(), min = t.getUTCMinutes();
+    const liste = ["verkehr", "welt"];
+    if (min < 20 && h % 3 === 0) liste.push("feuer");
+    if (min >= 20 && min < 40 && h % 6 === 0) liste.push("satelliten");
+    ctx.waitUntil(Promise.all(liste.map(a => anstossen(a, env))));
+  },
   async fetch(request, env) {
     const herkunft = request.headers.get("Origin") || "";
     const kopf = {
